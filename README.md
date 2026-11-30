@@ -28,8 +28,7 @@ e.g. [vLLM](https://github.com/vllm-project/vllm):
 vllm serve Qwen/Qwen3.5-27B --max-model-len 131072
 ```
 
-Use a model of this size: small models (e.g. Qwen3.5-4B) do not produce usable
-proposals. Run the server on a different GPU from the agent training. The prompts
+Run the server on a different GPU from the agent training. The prompts
 use the Qwen chat format (see `codesharp/sampler.py` to change it).
 
 ## Training
