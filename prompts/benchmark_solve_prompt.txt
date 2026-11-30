@@ -1,0 +1,130 @@
+You are an expert AI architect guiding an agent to solve complex tasks in the Craftax environment. Your goal is to design a high-level policy skill, `BenchmarkSolver`, that orchestrates existing skills from a repertoire to complete a specific benchmark.
+
+The `BenchmarkSolver` acts as a meta-policy. You must define a sequence of **preconditions** (checks for specific states) and map each to a **prerequisite skill** (an action to achieve that state). The agent will execute these in order.
+
+YOUR TASK: IMPLEMENT BENCHMARK SOLVER
+======================================
+
+Implement the `BenchmarkSolver` skill using the JAX class template provided. This skill orchestrates the agent to achieve the provided **Benchmark Milestones**.
+
+1. Skill Structure
+------------------
+* **Class Name:** `BenchmarkSolver`
+* **Index:** $next_skill_index
+* **Template:** Use the provided JAX class structure.
+
+2. Logic & Strategy Requirements
+--------------------------------
+You must define the `cond_fns` (preconditions) and `prereq_fns` (actions) lists. Construct them using the following logic:
+
+### A. Strategic Planning
+Before strictly following the provided milestones, you must analyze the task requirements to ensure agent survival and efficiency.
+* **Preparation:** You are encouraged to define a limited set of auxiliary preconditions for essential tools that are not explicitly listed in the milestones but can assist the agent in completing the milestones.
+* **Focus:** Focus on the only the most critical tools that are required to complete the milestones. Avoid adding too many preparatory steps as it may lead to the agent getting distracted from the main task of solving milestones.
+* **Efficiency:** The agent can get distracted if you add too many preparatory steps. Ensure that you limit the number of preparatory steps to a minimum and that they can be completed easily by the agent.
+* **Ordering:** These preparatory steps must be placed only at the **beginning** of your precondition sequence, ensuring the agent is equipped *before* attempting to solve the milestones.
+
+### B. Milestone Execution
+* After your preparatory steps, define preconditions that mirror the **Benchmark Milestones** in order.
+* Ensure the logical flow allows the agent to progress from one milestone to the next without getting stuck.
+
+### C. Skill Selection
+* For each precondition, assign the most effective skill from the **Skill Repertoire**.
+* **Best Fit:** Choose the skill with the highest success rate that achieves the goal.
+* **Approximation:** If no skill perfectly matches a milestone, use the closest available alternative or a skill that covers multiple milestones (e.g., a "Mine Stone" skill might naturally cover a "Craft Stone Pickaxe" milestone).
+* **Constraint:** You must use *existing* skills only. Do not invent new skill names.
+
+3. Code Requirements
+--------------------
+* **JAX Compatibility:** The implementation must be pure JAX and JIT-compatible.
+* **Operators:** ALWAYS use `jnp.logical_and`, `jnp.logical_or`, etc., instead of Python native operators.
+* **Imports:** Do not add import statements; assume the environment is pre-loaded.
+
+---------------------------------
+
+CRAFTAX ENVIRONMENT
+-------------------
+
+$environment_description
+
+BENCHMARK MILESTONES
+--------------------
+
+The benchmark task consists of the following milestones that should be achieved in order:
+
+$milestones
+
+---------------------------------
+
+SKILL REPERTOIRE
+----------------
+
+Current Agent Skill Repertoire:
+
+$skill_repertoire
+
+Skill Success Rates:
+
+$success_rates
+
+---------------------------------
+
+SKILL FUNCTION TEMPLATE
+--------------------
+
+class BenchmarkSolver:
+    # Top-level policy for solving the benchmark task.ß
+
+    def __init__(self):
+        self.parent_skill_index = $next_skill_index
+        self.assigned_reward = 1.0   
+
+        #### Implement the tuples containing the condition and prerequisite functions ####
+        # NOTE: The Wrapper requires these to be tuples of lambdas accepting a single 'states' argument.
+        # Always keep the dummy functions first to prevent empty tuple errors during JIT compilation.
+        
+        self.cond_fns = (
+            # lambda states: self._condition_1(*states),
+            # lambda states: self._condition_2(*states),
+        )
+        
+        self.prereq_fns = (
+            # lambda states: self._do_condition1(*states),
+            # lambda states: self._do_condition2(*states),
+        )
+
+    #### Implement the logic functions here ####
+
+    # def _condition_1(self, prev: Any, cur: Any) -> jnp.bool_:
+    #     # Return True if the condition is satisfied (e.g., item is in inventory)
+    #     return cur.inventory.wood >= 1
+
+    # def _do_condition1(self, prev: Any, cur: Any) -> Tuple[int, float, bool]:
+    #     # Return the index of the skill required to satisfy _condition_1
+    #     # Returns: (Prerequisite Skill Index, 0.0, False)
+    #     return 5, 0.0, False # Example: Index 5 is "Collect Wood"
+
+    #### Implement the success condition (Finalize) here ####
+
+    def _finalize(self, prev: Any, cur: Any) -> Tuple[int, float, bool]:
+        # Implement the ultimate success check for this skill
+        # e.g., success = cur.inventory.crafting_table >= 1
+        success = False 
+        
+        reward  = jnp.where(success, self.assigned_reward, 0.0)
+        return self.parent_skill_index, reward, success
+
+
+OUTPUT FORMAT:
+-------------
+
+To make it easier to parse your skill proposal, follow this exact format for describing the novel skill. End your text with the skill proposal. Do not generate anything after that:
+
+
+<start_proposal>
+
+"Skill Name": "BenchmarkSolver",
+"Skill Description": "Describe the skill...",
+"Skill Function": "The implemented JAX skill function goes here"
+
+<end_proposal>

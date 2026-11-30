@@ -1,0 +1,81 @@
+# CODE-SHARP on Craftax-Classic (overworld only, 22 achievements, 17 actions).
+# Run:      scripts/train_classic.sh <user_config.yaml>   (see README)
+# Evaluate: per-achievement success rates, see README
+
+run_name: "classic_run"            # outputs go to experiments/<run_name>
+seed: 0
+restart_from_checkpoint: False     # resume: set True (e.g. in the user config)
+load_from_dir: null                # run to resume; null = experiments/<run_name>
+
+# Environment
+craftax_variant: "classic"
+env_name: "Craftax-Classic-Symbolic-v1"
+
+# LLM sampling (endpoint and model names are set in the user config)
+sampler_temperature: 0.6
+sampler_top_p: 0.95
+
+# Prompts
+prompts_folder: "./prompts/skill_discovery/"
+prompt_environment_description: "environment_description_classic.txt"
+prompt_novel_candidate: "skill_proposal_prompt.txt"
+prompt_skill_class_definition: "skill_class_definition.txt"
+prompt_novelty_judge: "skill_novelty_judge.txt"
+prompt_skill_mutation: "skill_mutation_prompt.txt"
+prompt_evolution_class_definition: "evolution_class_definition.txt"
+prompt_mutation_heuristics: "mutation_heuristics.txt"
+prompt_syntax_error_refinement: "skill_class_error_refinement.txt"
+
+# Skill discovery loop
+num_iterations: 25
+min_iterations_for_evolution: 8    # mutations start after this many iterations
+max_refinement_iterations: 3       # attempts to fix skills that fail the unit tests
+max_proposal_tokens: 12000
+max_implementation_tokens: 12000
+max_judgement_tokens: 14000
+num_proposals: 10                  # novel skill proposals per iteration
+success_rate_margin: 0.015         # a novel skill is accepted above this success rate
+num_mutation_workers: 1            # parent skills mutated per iteration
+num_mutation_proposals: 5          # mutations per parent
+success_rate_cutoff: 0.85          # parents are sampled among skills at or below this success rate
+eval_mutation_episodes: 2
+
+##### AGENT TRAINING (PPO + Transformer-XL) #####
+num_envs: 512
+model: transformer
+save_steps: 5                      # keep a permanent checkpoint every n iterations
+
+embed_size: 256
+hidden_layers: 256
+num_layers: 2
+num_heads: 8
+qkv_features: 256
+gating: True
+gating_bias: 2.0
+window_mem: 128
+window_grad: 64
+
+max_grad: 1
+learning_rate: 0.0002
+end_learning_rate: 0.0002
+skill_embedding_dim: 384           # all-MiniLM-L6-v2 skill-name embedding appended to the observation
+num_minibatches: 8
+total_train_steps: 25000000
+num_episodes: 25                   # steps per training episode = total_train_steps / num_episodes
+num_steps: 128
+num_batch_updates: 4
+training_skill_episodes: 4         # training episodes per iteration
+eval_skill_episodes: 4             # episodes used to evaluate novel skills
+
+# Goal sampling and reward
+reset_on_skill_end: False
+opportunistic_sampling: True
+squared_reward: False
+reward_scaling: True
+max_skill_steps: 200
+
+gamma: 0.999
+gae_lambda: 0.8
+clip_eps: 0.2
+vf_coef: 0.5
+ent_coef: 0.002

@@ -1,0 +1,17 @@
+# Tested with Python 3.10 and CUDA 12.
+jax[cuda12]==0.6.2
+flax==0.10.7
+optax==0.2.6
+distrax==0.1.5
+orbax-checkpoint==0.11.31
+craftax==1.5.0
+gymnax==0.0.9            # craftax 1.5.0 breaks with gymnax>=1.0 (auto-reset env used by the benchmarks)
+sentence-transformers==5.2.0
+transformers==4.57.6     # used by sentence-transformers for the skill-name embeddings
+torch==2.9.1
+openai==2.15.0
+wandb==0.24.0
+pytest==9.0.2
+pyyaml
+imageio
+pillow

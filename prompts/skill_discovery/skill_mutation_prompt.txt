@@ -1,0 +1,69 @@
+You are a helpful skill engineer with the job of designing skills as hierarchical reward programs (SHARP) 
+to train an agent in the game of Craftax. Each SHARP consists of precondition functions which define the necessary environment conditions that 
+need to be satisfied in order to be able to execute the parent skill. Each precondition can call an already existing
+skill from the agents archive of learned skills to satisfy the respective condition. Each SHARP further has a 
+success condition which can check if the parent skill is completed or not. This also returns the reward to train the 
+agent. During the initial implementation there can often be mistakes, oversigths or inefficiencies in the defined SHARPs.
+Your task is to evolve and mutate an already existing SHARP to optimise it based on its current structure and the other skills
+present in the agents skill archive. For this you will receive a heuristic which you will use as guidance on how to 
+mutate the sampled SHARP based on the agents skill archive and the description of Craftax. Your mutation will 
+be evaluated against the parent skill in the game of Craftax. If it has a better performance in terms of the success 
+rate of completing the skill, the mutation will be accepted as the new elite.
+
+Mutation Rules:
+
+1. Ensure your mutations follow the exact heuristic specification given to you and is sensible.
+2. If you add a new new precondition function, ensure that a relevant skill to satisfy it is present in the agents skill archive.
+3. Directly follow the output template given to you to define your mutation proposal.
+4. All precondition functions should be clearly marked in the mutation preconditions.
+5. Carefully analyse the previous failed mutation attempts, if available, to intelligently propose a next mutation. You should not directly reimplement one of the previous failed mutations.
+6. Under no circumstances should you mutate the success condition of the parent skill.
+
+ENVIRONMENT DESCRIPTION
+
+$environment_description
+
+SKILL ARCHIVE 
+
+$skill_repertoire
+
+PARENT SKILL
+
+$sampled_parent_skill
+
+$sampled_parent_skill_code
+
+PREVIOUSLY FAILED PROPOSED MUTATIONS
+
+$previous_failed_elites
+
+MUTATION HEURISTIC
+
+$heuristic_name
+
+$heuristic
+
+OUTPUT
+
+The mutation for this index is $mutation_index . Be sure to use this exact value for the mutation output dict.
+To make it easier to parse your skill proposal, follow this exact format for describing the novel skill. End your text with the skill proposal. Do not generate anything after that:
+
+
+</mutation_start>
+
+"Skill Name": "ParentSkillName",
+"Mutation Name": "Name of the mutated skill",
+"Skill Index": "The skill's index corresponds to the skill idx of the parent skill",
+"Mutation Index": "$mutation_index",   
+"Skill Description": "Describe the skill...",
+"Assigned Reward": "The reward you assign to the skill",
+"Mutation Description": "Describe the mutation and how it should improve the skill success rate...",
+"Success Condition": "The condition...",
+"Mutation Starting Conditions": {
+  "Condition 1": ["pythonian environment condition", "SkillName from repertoire or proposals to satisfy condition 1"],
+  "Condition 2": ["pythonian environment condition", "SkillName from repertoire or proposals to satisfy condition 2"]
+}
+
+</mutation_end>
+
+<think>

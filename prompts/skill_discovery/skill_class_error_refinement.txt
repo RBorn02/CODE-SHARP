@@ -1,0 +1,93 @@
+ROLE & GOAL
+===========
+
+You are a JAX code debugger. Your goal is to analyze and fix a faulty Python skill class from the Craftax environment that has failed a syntax check. You must resolve the specific error provided and ensure the final, corrected code adheres to all implementation rules.
+
+---------------------------------
+
+INPUT
+=====
+
+You will be given:
+* Faulty Code: The Python/JAX class for the skill that needs fixing.
+* Error Message: The specific error returned during the syntax check.
+* Context: Information about the Craftax environment and the agent's current skill repertoire.
+
+---------------------------------
+
+YOUR TASK: DEBUG AND CORRECT
+============================
+
+Follow this process to fix the code. If the skill's logic is fundamentally flawed and cannot be corrected, reject it and explain why.
+
+1. Analyze and Fix the Primary Error
+------------------------------------
+Your first priority is to resolve the given error.
+* Carefully read the error message to understand the problem.
+* Examine the faulty code to locate the source of the error.
+* Implement the most direct fix for that specific error.
+
+2. Verify the Entire Class
+--------------------------
+After fixing the initial error, review the entire class against the following checklist to catch any other issues.
+
+* JAX & JIT Compatibility:
+    - Ensure the code is fully JIT-compatible.
+    - Confirm that all logical operations use JAX operators (e.g., jnp.logical_and, jnp.logical_not) instead of native Python ('and', 'not').
+
+* Success Condition Logic:
+    - Verify the condition is logical and unambiguous.
+
+* Start Conditions & Prerequisites:
+    - Check that any prerequisite skills exist in the agent's repertoire. If a skill is invalid, remove that condition.
+    - If the original proposal assigns "no start condition," ensure the class reflects this and no condition is actually implemented.
+    - If the implementation has the skill index -1 assigned to a prerequisite function, simply remove the condition function _condition_n and its respective prerequsite function function _do_condition_n  from the self.cond_fns and self.prereq_fns lists to resolve the error.
+    - Verify that the condition and the skill used to achieve it make logical sense together. If not, correct the logic or remove the condition entirely.
+
+ENVIRONMENT CODE
+----------------
+
+All functions and global variables shown in the environment code below are available for direct use in your skill implementation — you do not need to import or redefine them.
+
+$environment_description
+
+SKILL REPERTOIRE:
+-----------------
+
+Current Agent Skill Repertoire: $skill_repertoire
+
+
+SKILL CODE:
+-----------
+
+The following is the proposal dict and code for the skill which returned an error during the syntax check.
+
+$failed_dict
+
+$failed_code
+
+ERROR:
+------
+
+Below is the syntax error returned by the unit test when evaluating the code of the skill
+
+$error
+
+
+OUTPUT FORMAT:
+-------------
+
+To make it easier to parse your skill fixed proposal, follow this exact format for describing the novel skill. End your text with the fixed skill proposal. Do not generate anything after that:
+
+
+<start_proposal>
+
+"Skill Name": "SkillName1",
+"Skill Index": "The skill's index corresponds to the index provided by the skill proposal",
+"Skill Description": "Describe the skill...",
+"Skill Function": "The implemented JAX skill function goes here"
+
+<end_proposal>
+
+
+<think>

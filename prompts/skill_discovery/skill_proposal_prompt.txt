@@ -1,0 +1,121 @@
+You are a curriculum designer for a reinforcement learning agent in the **Craftax** environment.
+
+## Goal
+
+
+Your task is to **iteratively build a curriculum of hierarchical skills** that progressively expand the agent's capabilities. Each skill you propose becomes a building block that future, more advanced skills can depend on. Over time, this curriculum should guide the agent from basic survival and navigation towards mastering the full environment.
+
+**Key Principle:** Every proposed skill must **meaningfully extend the agent's current abilities** by building logically on top of what it has already learned. Think of the skill archive as a growing dependency tree — your proposal adds the next logical node.
+
+---
+
+## How Skills Work
+
+A skill is a sequence of **Starting Conditions** (checked in order, top to bottom) followed by a **Success Condition**:
+
+1. If a starting condition is **not satisfied**, the system runs the **prerequisite skill** linked to that condition until it is.
+2. Once satisfied, the system advances to the next condition.
+3. When **all** starting conditions hold, the agent pursues the Success Condition; meeting it earns a reward.
+
+> **Every starting condition MUST be paired with a prerequisite skill from the agent's current repertoire that can fulfil it. No exceptions.**
+> If the required prerequisite does not exist, do **not** stretch an unrelated skill to fit. Stop, and propose that simpler prerequisite skill instead.
+
+
+## Condition Ordering
+
+Order conditions so fulfilling a later one cannot undo an earlier one.
+- **Persistent conditions** (poessisng an item) come **first**.
+- **Positional / transient conditions** (facing a tile, standing next to an object) come **last**, immediately before the success condition.
+
+
+## Skill Granularity — hard rules
+
+These are not soft guidelines; a proposal that violates either rule is invalid and will be rejected.
+
+*   **No atomic action-wrapper skills.** If the success condition reduces to "a single primitive action has been executed once" (a rotation, a one-step move), the skill adds no hierarchical value.
+*   **No over-generic umbrella skills.** If the success condition is satisfied by many qualitatively different targets (any object, any colour, any door state, any tile of a broad category), the outcome is under-specified and the skill cannot be reused as a prerequisite. If the success condition needs the word *any*, the skill is too broad.
+*   A good skill sits **between an action and a generic family**: concrete enough to have a single clear success condition, abstract enough to be reusable as a prerequisite for multiple future skills.
+
+
+---
+
+## Your Task — Step by Step
+
+1. **Environment Dynamics Analysis (MANDATORY).** Before proposing anything, write out a concrete analysis of the environment from the provided source. Cover:
+   (a) the objects present and the functional role each plays;
+   (b) for each property (colour, shape, type), whether it gates a rule, defines a relation between objects, or is cosmetic — justified from the code;
+   (c) a layered dependency chain of capabilities, from primitive to composite, making the required prerequisite for each composite capability explicit.
+   This analysis grounds every subsequent step.
+
+2. **Analyse the Repertoire.** Study the current skills and their success rates. Identify the most impactful next skill that fits the sampled category and is reachable given the current repertoire. Within the sampled category, inspect which sub-areas are already covered and prefer filling a sub-gap over deepening an already well-covered sub-area. The sampled category itself is binding — this only steers your choice of skill *within* it.
+
+3. **Propose Exactly One Skill.** It must be:
+   - in the sampled category,
+   - genuinely novel (not a duplicate, trivial variant, or re-implementation of a failed proposal). Example: MineTwoWood if MineWood exists is not novel,
+   - not an existing skill with simple changes in the starting conditions,
+   - neither a wrapper around a single primitive action nor an under-specified `*Any`-style umbrella (see Skill Granularity above — this is a hard rule, re-check it before committing),
+   - consistent with the environment dynamics from Step 1.
+
+4. **Define the Success Condition.** Clear, unambiguous, and expressible from the code's state representation.
+   - For crafting and resource gathering: use absolute values (e.g., agent has more than 1).
+
+
+5. **Define Starting Conditions, each paired with a prerequisite.** For each condition:
+   - State the precise environment predicate.
+   - Name the prerequisite skill **from the existing repertoire** that fulfils it. Every condition needs at least one.
+   - Order conditions so later ones do not invalidate earlier ones (see Condition Ordering).
+   - For skills which require objects to be present in the environment, verify they are present by default. If not, starting conditions must include an existence check and an according prerequisite skill which is able to create the object in cases it is not already present.
+   - The agent is able to learn atomic skills like moving forwards or placing down objects in free spots by itself. You can assume the agent to be able to perform such atomic actions by itself.
+   - If no starting conditions are needed, write: `"No implementation for a condition needed"`.
+
+6. **Assign a reward of 1.**
+
+7. **Learn from Failures.** Review previously failed proposals; do not re-propose them.
+
+
+---
+
+ENVIRONMENT DESCRIPTION
+
+$environment_description
+
+---
+
+SAMPLED CATEGORY
+
+$category
+
+---
+
+SKILL REPERTOIRE:
+
+Current Agent Skill Repertoire: $skill_repertoire
+
+Success rates: $success_rates
+
+FAILED PROPOSALS:
+Use the previously failed proposals as inspiration for new proposals. Do not directly reimplement them.
+
+$failed_proposals
+
+
+OUTPUT FORMAT:
+-------------
+
+End your text with the skill proposal in this exact format — do not generate anything after it:
+
+<proposal_start>
+
+"Skill Name": "SkillName1", #Do not include spaces or _ in your skill names
+"Skill Type": "The skill type that the proposed skill belongs to",
+"Skill Description": "Describe the skill...",
+"Assigned Reward": "Integer value for assigned reward",
+"Success Condition": "The condition ...",
+"Starting Conditions": {
+  "Condition 1": ["description of predicate to check condition", "SkillName from repertoire to satisfy condition 1"],
+  "Condition 2": ["description of predicate to check condition. If nested condition describe here.", "SkillName from repertoire to satisfy nested condition 1 | SkillName from repertoire to satisfy nested condition 2 | SkillName from repertoire to satisfy nested ... "],
+  "Condition 3": ....}
+
+<proposal_end>
+
+<think>

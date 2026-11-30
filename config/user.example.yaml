@@ -1,0 +1,28 @@
+# User config: settings that depend on your machine and accounts. It is merged
+# on top of the method config (config/classic.yaml or config/extended.yaml).
+#
+#   cp config/user.example.yaml config/user.yaml    # config/user.yaml is git-ignored
+#   scripts/train_classic.sh config/user.yaml
+
+# GPU used by train.py for agent training and skill evaluation (sets CUDA_VISIBLE_DEVICES)
+env_cuda_visible_devices: "0"
+
+# Foundation model: any OpenAI-compatible completions endpoint, e.g. a vLLM server
+openai_base_url: "http://localhost:8000/v1"
+openai_api_key: "EMPTY"
+openai_timeout: 3600.0
+# Model names as served by the endpoint. The configs were run with Qwen3.5-27B.
+code_model: "Qwen/Qwen3.5-27B"       # implements skills as code (and writes the benchmark policies)
+proposal_model: "Qwen/Qwen3.5-27B"   # proposes novel skills and mutations
+judge_model: "Qwen/Qwen3.5-27B"      # novelty judge
+
+# Weights & Biases
+wandb_project: "code-sharp"
+wandb_entity: null                   # W&B user or team; null = your default entity
+wandb_mode: "online"                 # "offline" or "disabled" to run without a W&B account
+
+# Any key of the method config can be overridden here as well, e.g. to run
+# another seed or to resume a run:
+# run_name: "classic_seed1"
+# seed: 1
+# restart_from_checkpoint: True      # resume experiments/<run_name> from its latest checkpoint

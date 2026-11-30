@@ -1,0 +1,1053 @@
+Craftax is a game about exploring, mining, crafting and fighting enemies. The player can move in the four cardinal directions using WASD and can interact using SPACE. Interacting can cause the player to attempt to mine (a block), attack (a creature), drink (water or from a fountain), eat (fruit) or open a chest.
+
+The world consists of grasslands, lakes and mountains. The player should begin by mining trees, before making a crafting table and using it to craft wooden tools by pressing the appropriate crafting keys while adjacent to the placed table. You can then use the wooden pickaxe to mine stone and craft stone tools. With stone tools, the player can mine coal and iron. By placing a furnace next to the crafting table and standing adjacent to both (diagonal counts) the player can craft iron tools using wood, iron and coal. Keep up your food by eating cows, make sure to drink water from the lakes and sleep when tired. Bear in mind that the player is very vulnerable when sleeping so you should block yourself in by placing stone around you to sleep.
+
+def is_game_over(state, params):
+    done_steps = state.timestep >= params.max_timesteps
+    in_lava = (
+        state.map[state.player_position[0], state.player_position[1]]
+        == BlockType.LAVA.value
+    )
+    is_dead = state.player_health <= 0
+
+    return done_steps | in_lava | is_dead
+
+
+def in_bounds(state, position):
+    in_bounds_x = jnp.logical_and(0 <= position[0], position[0] < state.map.shape[0])
+    in_bounds_y = jnp.logical_and(0 <= position[1], position[1] < state.map.shape[1])
+    return jnp.logical_and(in_bounds_x, in_bounds_y)
+
+
+def is_in_wall(state, position):
+    def _is_given_solid_block(unused, block):
+        return None, state.map[position[0], position[1]] == block
+
+    _, is_in_block = jax.lax.scan(_is_given_solid_block, None, SOLID_BLOCKS)
+
+    return is_in_block.sum() > 0
+
+
+def is_position_in_bounds_not_in_wall_not_in_mob_not_in_lava(state, position):
+    pos_in_bounds = in_bounds(state, position)
+    in_wall = is_in_wall(state, position)
+    in_mob = is_in_mob(state, position)
+    in_lava = state.map[position[0], position[1]] == BlockType.LAVA.value
+    valid_move = jnp.logical_and(pos_in_bounds, jnp.logical_not(in_wall))
+    valid_move = jnp.logical_and(valid_move, jnp.logical_not(in_mob))
+    valid_move = jnp.logical_and(valid_move, jnp.logical_not(in_lava))
+
+    return valid_move
+
+
+def get_player_attack_damage(state):
+    damages = jnp.array(
+        [
+            1,
+            2 * state.inventory.wood_sword,
+            3 * state.inventory.stone_sword,
+            5 * state.inventory.iron_sword,
+        ],
+        dtype=jnp.int32,
+    )
+    return jnp.max(damages)
+
+
+def update_plants_with_eat(state, plant_position, static_params):
+    def _is_plant(unused, index):
+        return None, (state.growing_plants_positions[index] == plant_position).all()
+
+    _, is_plant = jax.lax.scan(
+        _is_plant, None, jnp.arange(static_params.max_growing_plants)
+    )
+
+    plant_index = jnp.argmax(is_plant)
+
+    return state.growing_plants_age.at[plant_index].set(0)
+
+
+def do_action(rng, state, action, static_params):
+    old_state = state
+
+    block_position = state.player_position + DIRECTIONS[state.player_direction]
+
+    # BLOCKS
+    # Tree
+    can_mine_tree = True
+    is_mining_tree = jnp.logical_and(
+        state.map[block_position[0], block_position[1]] == BlockType.TREE.value,
+        can_mine_tree,
+    )
+    mined_tree_block = jax.lax.select(
+        is_mining_tree,
+        BlockType.GRASS.value,
+        state.map[block_position[0], block_position[1]],
+    )
+    new_map = state.map.at[block_position[0], block_position[1]].set(mined_tree_block)
+    new_inventory = state.inventory.replace(
+        wood=state.inventory.wood + 1 * is_mining_tree
+    )
+
+    # Stone
+    can_mine_stone = state.inventory.wood_pickaxe
+    is_mining_stone = jnp.logical_and(
+        state.map[block_position[0], block_position[1]] == BlockType.STONE.value,
+        can_mine_stone,
+    )
+    mined_stone_block = jax.lax.select(
+        is_mining_stone,
+        BlockType.PATH.value,
+        new_map[block_position[0], block_position[1]],
+    )
+    new_map = new_map.at[block_position[0], block_position[1]].set(mined_stone_block)
+    new_inventory = new_inventory.replace(
+        stone=state.inventory.stone + 1 * is_mining_stone
+    )
+
+    # Coal
+    can_mine_coal = state.inventory.wood_pickaxe
+    is_mining_coal = jnp.logical_and(
+        state.map[block_position[0], block_position[1]] == BlockType.COAL.value,
+        can_mine_coal,
+    )
+    mined_coal_block = jax.lax.select(
+        is_mining_coal,
+        BlockType.PATH.value,
+        new_map[block_position[0], block_position[1]],
+    )
+    new_map = new_map.at[block_position[0], block_position[1]].set(mined_coal_block)
+    new_inventory = new_inventory.replace(
+        coal=state.inventory.coal + 1 * is_mining_coal
+    )
+
+    # Iron
+    can_mine_iron = state.inventory.stone_pickaxe
+    is_mining_iron = jnp.logical_and(
+        state.map[block_position[0], block_position[1]] == BlockType.IRON.value,
+        can_mine_iron,
+    )
+    mined_iron_block = jax.lax.select(
+        is_mining_iron,
+        BlockType.PATH.value,
+        new_map[block_position[0], block_position[1]],
+    )
+    new_map = new_map.at[block_position[0], block_position[1]].set(mined_iron_block)
+    new_inventory = new_inventory.replace(
+        iron=state.inventory.iron + 1 * is_mining_iron
+    )
+
+    # Diamond
+    can_mine_diamond = state.inventory.iron_pickaxe
+    is_mining_diamond = jnp.logical_and(
+        state.map[block_position[0], block_position[1]] == BlockType.DIAMOND.value,
+        can_mine_diamond,
+    )
+    mined_diamond_block = jax.lax.select(
+        is_mining_diamond,
+        BlockType.PATH.value,
+        new_map[block_position[0], block_position[1]],
+    )
+    new_map = new_map.at[block_position[0], block_position[1]].set(mined_diamond_block)
+    new_inventory = new_inventory.replace(
+        diamond=state.inventory.diamond + 1 * is_mining_diamond
+    )
+
+    # Sapling
+    rng, _rng = jax.random.split(rng)
+    is_mining_sapling = jnp.logical_and(
+        state.map[block_position[0], block_position[1]] == BlockType.GRASS.value,
+        jax.random.uniform(_rng) < 0.1,
+    )
+
+    new_inventory = new_inventory.replace(
+        sapling=state.inventory.sapling + 1 * is_mining_sapling
+    )
+
+
+    # Water
+    is_drinking_water = (
+        state.map[block_position[0], block_position[1]] == BlockType.WATER.value
+    )
+    new_drink = jax.lax.select(
+        is_drinking_water, jnp.minimum(9, state.player_drink + 1), state.player_drink
+    )
+    new_thirst = jax.lax.select(is_drinking_water, 0.0, state.player_thirst)
+
+    # Plant
+    is_eating_plant = (
+        state.map[block_position[0], block_position[1]] == BlockType.RIPE_PLANT.value
+    )
+    new_plant = jax.lax.select(
+        is_eating_plant,
+        BlockType.PLANT.value,
+        new_map[block_position[0], block_position[1]],
+    )
+    new_map = new_map.at[block_position[0], block_position[1]].set(new_plant)
+    new_food = jax.lax.select(
+        is_eating_plant, jnp.minimum(9, state.player_food + 4), state.player_food
+    )
+    new_hunger = jax.lax.select(is_eating_plant, 0.0, state.player_hunger)
+
+    new_growing_plants_age = update_plants_with_eat(
+        state, block_position, static_params
+    )
+
+    # Action mining
+    action_block_in_bounds = in_bounds(state, block_position)
+    action_block_in_bounds = jnp.logical_and(
+        action_block_in_bounds, jnp.logical_not(did_attack_mob)
+    )
+    new_map = jax.lax.select(action_block_in_bounds, new_map, state.map)
+    new_inventory = jax.tree_util.tree_map(
+        lambda x, y: jax.lax.select(action_block_in_bounds, x, y),
+        new_inventory,
+        state.inventory,
+    )
+    new_drink = jax.lax.select(action_block_in_bounds, new_drink, state.player_drink)
+    new_thirst = jax.lax.select(action_block_in_bounds, new_thirst, state.player_thirst)
+    new_food = jax.lax.select(action_block_in_bounds, new_food, state.player_food)
+    new_hunger = jax.lax.select(action_block_in_bounds, new_hunger, state.player_hunger)
+    new_growing_plants_age = jax.lax.select(
+        jnp.logical_and(action_block_in_bounds, is_eating_plant),
+        new_growing_plants_age,
+        state.growing_plants_age,
+    )
+
+
+    state = state.replace(
+        map=new_map,
+        inventory=new_inventory,
+        player_drink=new_drink,
+        player_thirst=new_thirst,
+        player_food=new_food,
+        player_hunger=new_hunger,
+        growing_plants_age=new_growing_plants_age,
+    )
+
+    # Do?
+    doing_mining = action == Action.DO.value
+    state = jax.tree_util.tree_map(
+        lambda x, y: jax.lax.select(doing_mining, x, y),
+        state,
+        old_state,
+    )
+
+    return state
+
+
+def is_near_block(state, block_type):
+    def _is_given_block(unused, loc_add):
+        pos = state.player_position + loc_add
+        is_in_bounds = in_bounds(state, pos)
+        is_correct_block = state.map[pos[0], pos[1]] == block_type
+        return None, jnp.logical_and(is_in_bounds, is_correct_block)
+
+    _, is_block = jax.lax.scan(_is_given_block, None, CLOSE_BLOCKS)
+
+    return is_block.sum() > 0
+
+
+def do_crafting(state, action):
+    is_at_crafting_table = is_near_block(state, BlockType.CRAFTING_TABLE.value)
+    is_at_furnace = is_near_block(state, BlockType.FURNACE.value)
+
+    # Wood pickaxe
+    can_craft_wood_pickaxe = state.inventory.wood >= 1
+
+    is_crafting_wood_pickaxe = jnp.logical_and(
+        action == Action.MAKE_WOOD_PICKAXE.value,
+        jnp.logical_and(can_craft_wood_pickaxe, is_at_crafting_table),
+    )
+
+    new_inventory = state.inventory.replace(
+        wood=state.inventory.wood - 1 * is_crafting_wood_pickaxe,
+        wood_pickaxe=state.inventory.wood_pickaxe + 1 * is_crafting_wood_pickaxe,
+    )
+
+    # Stone pickaxe
+    can_craft_stone_pickaxe = jnp.logical_and(
+        new_inventory.wood >= 1, new_inventory.stone >= 1
+    )
+    is_crafting_stone_pickaxe = jnp.logical_and(
+        action == Action.MAKE_STONE_PICKAXE.value,
+        jnp.logical_and(can_craft_stone_pickaxe, is_at_crafting_table),
+    )
+
+    new_inventory = new_inventory.replace(
+        stone=new_inventory.stone - 1 * is_crafting_stone_pickaxe,
+        wood=new_inventory.wood - 1 * is_crafting_stone_pickaxe,
+        stone_pickaxe=new_inventory.stone_pickaxe + 1 * is_crafting_stone_pickaxe,
+    )
+
+    # Iron pickaxe
+    can_craft_iron_pickaxe = jnp.logical_and(
+        new_inventory.wood >= 1,
+        jnp.logical_and(
+            new_inventory.stone >= 1,
+            jnp.logical_and(
+                new_inventory.iron >= 1,
+                new_inventory.coal >= 1,
+            ),
+        ),
+    )
+    is_crafting_iron_pickaxe = jnp.logical_and(
+        action == Action.MAKE_IRON_PICKAXE.value,
+        jnp.logical_and(
+            can_craft_iron_pickaxe, jnp.logical_and(is_at_furnace, is_at_crafting_table)
+        ),
+    )
+
+    new_inventory = new_inventory.replace(
+        iron=new_inventory.iron - 1 * is_crafting_iron_pickaxe,
+        wood=new_inventory.wood - 1 * is_crafting_iron_pickaxe,
+        stone=new_inventory.stone - 1 * is_crafting_iron_pickaxe,
+        coal=new_inventory.coal - 1 * is_crafting_iron_pickaxe,
+        iron_pickaxe=new_inventory.iron_pickaxe + 1 * is_crafting_iron_pickaxe,
+    )
+
+    # Wood sword
+    can_craft_wood_sword = new_inventory.wood >= 1
+    is_crafting_wood_sword = jnp.logical_and(
+        action == Action.MAKE_WOOD_SWORD.value,
+        jnp.logical_and(can_craft_wood_sword, is_at_crafting_table),
+    )
+
+    new_inventory = new_inventory.replace(
+        wood=new_inventory.wood - 1 * is_crafting_wood_sword,
+        wood_sword=new_inventory.wood_sword + 1 * is_crafting_wood_sword,
+    )
+
+    # Stone sword
+    can_craft_stone_sword = jnp.logical_and(
+        new_inventory.stone >= 1, new_inventory.wood >= 1
+    )
+    is_crafting_stone_sword = jnp.logical_and(
+        action == Action.MAKE_STONE_SWORD.value,
+        jnp.logical_and(can_craft_stone_sword, is_at_crafting_table),
+    )
+
+    new_inventory = new_inventory.replace(
+        wood=new_inventory.wood - 1 * is_crafting_stone_sword,
+        stone=new_inventory.stone - 1 * is_crafting_stone_sword,
+        stone_sword=new_inventory.stone_sword + 1 * is_crafting_stone_sword,
+    )
+
+    # Iron sword
+    can_craft_iron_sword = jnp.logical_and(
+        new_inventory.iron >= 1,
+        jnp.logical_and(
+            new_inventory.wood >= 1,
+            jnp.logical_and(new_inventory.stone >= 1, new_inventory.coal >= 1),
+        ),
+    )
+    is_crafting_iron_sword = jnp.logical_and(
+        action == Action.MAKE_IRON_SWORD.value,
+        jnp.logical_and(
+            can_craft_iron_sword, jnp.logical_and(is_at_furnace, is_at_crafting_table)
+        ),
+    )
+
+    new_inventory = new_inventory.replace(
+        wood=new_inventory.wood - 1 * is_crafting_iron_sword,
+        iron=new_inventory.iron - 1 * is_crafting_iron_sword,
+        stone=new_inventory.stone - 1 * is_crafting_iron_sword,
+        coal=new_inventory.coal - 1 * is_crafting_iron_sword,
+        iron_sword=new_inventory.iron_sword + 1 * is_crafting_iron_sword,
+    )
+
+    state = state.replace(
+        inventory=new_inventory,
+    )
+
+    return state
+
+
+def add_new_growing_plant(state, position, is_placing_sapling, static_params):
+    def _is_empty(unused, index):
+        return None, jnp.logical_not(state.growing_plants_mask[index])
+
+    _, is_empty = jax.lax.scan(
+        _is_empty, None, jnp.arange(static_params.max_growing_plants)
+    )
+
+    plant_index = jnp.argmax(is_empty)
+    is_an_empty_slot = is_empty.sum() > 0
+
+    is_adding_plant = jnp.logical_and(is_an_empty_slot, is_placing_sapling)
+
+    new_growing_plants_positions = jax.lax.select(
+        is_adding_plant,
+        state.growing_plants_positions.at[plant_index].set(position),
+        state.growing_plants_positions,
+    )
+    new_growing_plants_age = jax.lax.select(
+        is_adding_plant,
+        state.growing_plants_age.at[plant_index].set(0),
+        state.growing_plants_age,
+    )
+    new_growing_plants_mask = jax.lax.select(
+        is_adding_plant,
+        state.growing_plants_mask.at[plant_index].set(True),
+        state.growing_plants_mask,
+    )
+
+    return new_growing_plants_positions, new_growing_plants_age, new_growing_plants_mask
+
+
+def calculate_light_level(timestep, params):
+    progress = (timestep / params.day_length) % 1 + 0.3
+    return 1 - jnp.abs(jnp.cos(jnp.pi * progress)) ** 3
+
+
+def place_block(state, action, static_params):
+    placing_block_position = state.player_position + DIRECTIONS[state.player_direction]
+
+    # Crafting table
+    crafting_table_key_down = action == Action.PLACE_TABLE.value
+    has_wood = state.inventory.wood >= 2
+    is_placing_crafting_table = jnp.logical_and(
+        crafting_table_key_down,
+        jnp.logical_and(
+            jnp.logical_not(is_in_wall(state, placing_block_position)), has_wood
+        ),
+    )
+    placed_crafting_table_block = jax.lax.select(
+        is_placing_crafting_table,
+        BlockType.CRAFTING_TABLE.value,
+        state.map[placing_block_position[0], placing_block_position[1]],
+    )
+    new_map = state.map.at[placing_block_position[0], placing_block_position[1]].set(
+        placed_crafting_table_block
+    )
+    new_inventory = state.inventory.replace(
+        wood=state.inventory.wood - 2 * is_placing_crafting_table
+    )
+
+    # Furnace
+    furnace_key_down = action == Action.PLACE_FURNACE.value
+    has_stone = new_inventory.stone > 0
+    is_placing_furnace = jnp.logical_and(
+        furnace_key_down,
+        jnp.logical_and(
+            jnp.logical_not(is_in_wall(state, placing_block_position)), has_stone
+        ),
+    )
+    placed_furnace_block = jax.lax.select(
+        is_placing_furnace,
+        BlockType.FURNACE.value,
+        new_map[placing_block_position[0], placing_block_position[1]],
+    )
+    new_map = new_map.at[placing_block_position[0], placing_block_position[1]].set(
+        placed_furnace_block
+    )
+    new_inventory = new_inventory.replace(
+        stone=new_inventory.stone - 1 * is_placing_furnace
+    )
+    # Stone
+    stone_key_down = action == Action.PLACE_STONE.value
+    has_stone = new_inventory.stone > 0
+    is_placing_on_valid_block = jnp.logical_or(
+        state.map[placing_block_position[0], placing_block_position[1]]
+        == BlockType.WATER.value,
+        jnp.logical_not(is_in_wall(state, placing_block_position)),
+    )
+    is_placing_stone = jnp.logical_and(
+        stone_key_down,
+        jnp.logical_and(is_placing_on_valid_block, has_stone),
+    )
+    placed_stone_block = jax.lax.select(
+        is_placing_stone,
+        BlockType.STONE.value,
+        new_map[placing_block_position[0], placing_block_position[1]],
+    )
+    new_map = new_map.at[placing_block_position[0], placing_block_position[1]].set(
+        placed_stone_block
+    )
+    new_inventory = new_inventory.replace(
+        stone=new_inventory.stone - 1 * is_placing_stone
+    )
+
+    # Plant
+    sapling_key_down = action == Action.PLACE_PLANT.value
+    has_sapling = new_inventory.sapling > 0
+    is_placing_sapling = jnp.logical_and(
+        sapling_key_down,
+        jnp.logical_and(
+            new_map[placing_block_position[0], placing_block_position[1]]
+            == BlockType.GRASS.value,
+            has_sapling,
+        ),
+    )
+    placed_sapling_block = jax.lax.select(
+        is_placing_sapling,
+        BlockType.PLANT.value,
+        new_map[placing_block_position[0], placing_block_position[1]],
+    )
+    new_map = new_map.at[placing_block_position[0], placing_block_position[1]].set(
+        placed_sapling_block
+    )
+    new_inventory = new_inventory.replace(
+        sapling=new_inventory.sapling - 1 * is_placing_sapling
+    )
+
+    (
+        new_growing_plants_positions,
+        new_growing_plants_age,
+        new_growing_plants_mask,
+    ) = add_new_growing_plant(
+        state, placing_block_position, is_placing_sapling, static_params
+    )
+
+    # Do?
+
+    action_block = state.player_position + DIRECTIONS[state.player_direction]
+    action_block_in_bounds = in_bounds(state, action_block)
+    action_block_in_bounds = jnp.logical_and(
+        action_block_in_bounds, jnp.logical_not(is_in_mob(state, action_block))
+    )
+
+    new_map = jax.lax.select(action_block_in_bounds, new_map, state.map)
+    new_inventory = jax.tree_util.tree_map(
+        lambda x, y: jax.lax.select(action_block_in_bounds, x, y),
+        new_inventory,
+        state.inventory,
+    )
+
+    new_growing_plants_positions = jax.lax.select(
+        action_block_in_bounds,
+        new_growing_plants_positions,
+        state.growing_plants_positions,
+    )
+    new_growing_plants_age = jax.lax.select(
+        action_block_in_bounds, new_growing_plants_age, state.growing_plants_age
+    )
+    new_growing_plants_mask = jax.lax.select(
+        action_block_in_bounds, new_growing_plants_mask, state.growing_plants_mask
+    )
+
+    state = state.replace(
+        map=new_map,
+        inventory=new_inventory,
+        growing_plants_positions=new_growing_plants_positions,
+        growing_plants_age=new_growing_plants_age,
+        growing_plants_mask=new_growing_plants_mask,
+    )
+
+    return state
+
+
+def get_distance_map(position, static_params):
+    dist_x = jnp.abs(jnp.arange(0, static_params.map_size[0]) - position[0])
+    dist_x = jnp.expand_dims(dist_x, axis=1)
+    dist_x = jnp.tile(dist_x, (1, static_params.map_size[1]))
+
+    dist_y = jnp.abs(jnp.arange(0, static_params.map_size[1]) - position[1])
+    dist_y = jnp.expand_dims(dist_y, axis=0)
+    dist_y = jnp.tile(dist_y, (static_params.map_size[0], 1))
+
+    dist = dist_x + dist_y
+    return dist
+
+
+def update_player_intrinsics(state, action):
+    # Start sleeping?
+    is_starting_sleep = jnp.logical_and(
+        action == Action.SLEEP.value, state.player_energy < 9
+    )
+    new_is_sleeping = jnp.logical_or(state.is_sleeping, is_starting_sleep)
+    state = state.replace(is_sleeping=new_is_sleeping)
+
+    # Wake up?
+    is_waking_up = jnp.logical_and(state.player_energy >= 9, state.is_sleeping)
+    new_is_sleeping = jnp.logical_and(state.is_sleeping, jnp.logical_not(is_waking_up))
+    state = state.replace(
+        is_sleeping=new_is_sleeping,
+    )
+
+    # Hunger
+    hunger_add = jax.lax.select(state.is_sleeping, 0.5, 1.0)
+    new_hunger = state.player_hunger + hunger_add
+
+    hungered_food = jnp.maximum(state.player_food - 1, 0)
+    new_food = jax.lax.select(new_hunger > 25, hungered_food, state.player_food)
+    new_hunger = jax.lax.select(new_hunger > 25, 0.0, new_hunger)
+
+    state = state.replace(
+        player_hunger=new_hunger,
+        player_food=new_food,
+    )
+
+    # Thirst
+    thirst_add = jax.lax.select(state.is_sleeping, 0.5, 1.0)
+    new_thirst = state.player_thirst + thirst_add
+    thirsted_drink = jnp.maximum(state.player_drink - 1, 0)
+    new_drink = jax.lax.select(new_thirst > 20, thirsted_drink, state.player_drink)
+    new_thirst = jax.lax.select(new_thirst > 20, 0.0, new_thirst)
+
+    state = state.replace(
+        player_thirst=new_thirst,
+        player_drink=new_drink,
+    )
+
+    # Fatigue
+    new_fatigue = jax.lax.select(
+        state.is_sleeping,
+        jnp.minimum(state.player_fatigue - 1, 0),
+        state.player_fatigue + 1,
+    )
+
+    new_energy = jax.lax.select(
+        new_fatigue > 30, jnp.maximum(state.player_energy - 1, 0), state.player_energy
+    )
+    new_fatigue = jax.lax.select(new_fatigue > 30, 0.0, new_fatigue)
+
+    new_energy = jax.lax.select(
+        new_fatigue < -10, jnp.minimum(state.player_energy + 1, 9), new_energy
+    )
+    new_fatigue = jax.lax.select(new_fatigue < -10, 0.0, new_fatigue)
+
+    state = state.replace(
+        player_fatigue=new_fatigue,
+        player_energy=new_energy,
+    )
+
+    # Health
+    necessities = jnp.array(
+        [
+            state.player_food > 0,
+            state.player_drink > 0,
+            jnp.logical_or(state.player_energy > 0, state.is_sleeping),
+        ],
+        dtype=bool,
+    )
+
+    all_necessities = necessities.all()
+    recover_all = jax.lax.select(state.is_sleeping, 2.0, 1.0)
+    recover_not_all = jax.lax.select(state.is_sleeping, -0.5, -1.0)
+    recover_add = jax.lax.select(all_necessities, recover_all, recover_not_all)
+
+    new_recover = state.player_recover + recover_add
+
+    recovered_health = jnp.minimum(state.player_health + 1, 9)
+    derecovered_health = state.player_health - 1
+
+    new_health = jax.lax.select(new_recover > 25, recovered_health, state.player_health)
+    new_recover = jax.lax.select(new_recover > 25, 0.0, new_recover)
+    new_health = jax.lax.select(new_recover < -15, derecovered_health, new_health)
+    new_recover = jax.lax.select(new_recover < -15, 0.0, new_recover)
+
+    state = state.replace(
+        player_recover=new_recover,
+        player_health=new_health,
+    )
+
+    return state
+
+
+def update_plants(state, static_params):
+    growing_plants_age = state.growing_plants_age + 1
+    growing_plants_age *= state.growing_plants_mask
+
+    finished_growing_plants = growing_plants_age >= 600
+
+    new_plant_blocks = jnp.where(
+        finished_growing_plants,
+        BlockType.RIPE_PLANT.value,
+        BlockType.PLANT.value,
+    )
+
+    def _set_plant_block(map, plant_index):
+        new_block = jax.lax.select(
+            finished_growing_plants[plant_index],
+            new_plant_blocks[plant_index],
+            map[
+                state.growing_plants_positions[plant_index][0],
+                state.growing_plants_positions[plant_index][1],
+            ],
+        )
+        map = map.at[
+            state.growing_plants_positions[plant_index][0],
+            state.growing_plants_positions[plant_index][1],
+        ].set(new_block)
+        return map, None
+
+    new_map, _ = jax.lax.scan(
+        _set_plant_block, state.map, jnp.arange(static_params.max_growing_plants)
+    )
+
+    state = state.replace(
+        map=new_map,
+        growing_plants_age=growing_plants_age,
+    )
+
+    return state
+
+
+def move_player(state, action):
+    proposed_position = state.player_position + DIRECTIONS[action]
+
+    valid_move = is_position_in_bounds_not_in_wall_not_in_mob_not_in_lava(
+        state, proposed_position
+    )
+    valid_move = jnp.logical_or(
+        valid_move,
+        state.map[proposed_position[0], proposed_position[1]] == BlockType.LAVA.value,
+    )
+
+    position = state.player_position + valid_move.astype(jnp.int32) * DIRECTIONS[action]
+
+    is_new_direction = jnp.sum(jnp.abs(DIRECTIONS[action])) != 0
+    new_direction = (
+        state.player_direction * (1 - is_new_direction) + action * is_new_direction
+    )
+
+    state = state.replace(
+        player_position=position,
+        player_direction=new_direction,
+    )
+
+    return state
+
+def cap_inventory(state):
+    capped_inv = jax.tree_util.tree_map(lambda x: jnp.minimum(x, 9), state.inventory)
+
+    state = state.replace(inventory=capped_inv)
+
+    return state
+
+
+def craftax_step(rng, state, action, params, static_params):
+    init_health = state.player_health
+
+    # Interrupt action if sleeping
+    action = jax.lax.select(state.is_sleeping, Action.NOOP.value, action)
+
+    # Crafting
+    state = do_crafting(state, action)
+
+    # Interact (mining, attacking, eating plants, drinking water)
+    rng, _rng = jax.random.split(rng)
+    state = do_action(_rng, state, action, static_params)
+
+    # Placing
+    state = place_block(state, action, static_params)
+
+    # Movement
+    state = move_player(state, action)
+
+    # Mobs
+    rng, _rng = jax.random.split(rng)
+    state = update_mobs(_rng, state, params, static_params)
+
+    rng, _rng = jax.random.split(rng)
+    state = spawn_mobs(state, _rng, params, static_params)
+
+    # Plants
+    state = update_plants(state, static_params)
+
+    # Intrinsics
+    state = update_player_intrinsics(state, action)
+
+    # Cap inv
+    state = cap_inventory(state)
+
+    rng, _rng = jax.random.split(rng)
+
+    state = state.replace(
+        timestep=state.timestep + 1,
+        light_level=calculate_light_level(state.timestep + 1, params),
+        state_rng=_rng,
+    )
+
+    return state, reward
+
+    # GAME CONSTANTS
+OBS_DIM = (7, 9)
+MAX_OBS_DIM = max(OBS_DIM)
+assert OBS_DIM[0] % 2 == 1 and OBS_DIM[1] % 2 == 1
+BLOCK_PIXEL_SIZE_HUMAN = 64
+BLOCK_PIXEL_SIZE_IMG = 16
+BLOCK_PIXEL_SIZE_AGENT = 7
+INVENTORY_OBS_HEIGHT = 2
+TEXTURE_CACHE_FILE = os.path.join(
+    pathlib.Path(__file__).parent.resolve(), "assets", "texture_cache_classic.pbz2"
+)
+
+# ENUMS
+class BlockType(Enum):
+    INVALID = 0
+    OUT_OF_BOUNDS = 1
+    GRASS = 2
+    WATER = 3
+    STONE = 4
+    TREE = 5
+    WOOD = 6
+    PATH = 7
+    COAL = 8
+    IRON = 9
+    DIAMOND = 10
+    CRAFTING_TABLE = 11
+    FURNACE = 12
+    SAND = 13
+    LAVA = 14
+    PLANT = 15
+    RIPE_PLANT = 16
+
+
+class Action(Enum):
+    NOOP = 0  #
+    LEFT = 1  # a
+    RIGHT = 2  # d
+    UP = 3  # w
+    DOWN = 4  # s
+    DO = 5  # space
+    SLEEP = 6  # tab
+    PLACE_STONE = 7  # r
+    PLACE_TABLE = 8  # t
+    PLACE_FURNACE = 9  # f
+    PLACE_PLANT = 10  # p
+    MAKE_WOOD_PICKAXE = 11  # 1
+    MAKE_STONE_PICKAXE = 12  # 2
+    MAKE_IRON_PICKAXE = 13  # 3
+    MAKE_WOOD_SWORD = 14  # 4
+    MAKE_STONE_SWORD = 15  # 5
+    MAKE_IRON_SWORD = 16  # 6
+
+
+# GAME MECHANICS
+DIRECTIONS = jnp.concatenate(
+    (
+        jnp.array([[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]], dtype=jnp.int32),
+        jnp.zeros((11, 2), dtype=jnp.int32),
+    ),
+    axis=0,
+)
+
+CLOSE_BLOCKS = jnp.array(
+    [
+        [0, -1],
+        [0, 1],
+        [-1, 0],
+        [1, 0],
+        [-1, -1],
+        [-1, 1],
+        [1, -1],
+        [1, 1],
+    ],
+    dtype=jnp.int32,
+)
+
+# Can't walk through these
+SOLID_BLOCKS = jnp.array(
+    [
+        BlockType.WATER.value,
+        BlockType.STONE.value,
+        BlockType.TREE.value,
+        BlockType.COAL.value,
+        BlockType.IRON.value,
+        BlockType.DIAMOND.value,
+        BlockType.CRAFTING_TABLE.value,
+        BlockType.FURNACE.value,
+        BlockType.PLANT.value,
+        BlockType.RIPE_PLANT.value,
+    ],
+    dtype=jnp.int32,
+)
+
+
+@struct.dataclass
+class Inventory:
+    wood: int = 0
+    stone: int = 0
+    coal: int = 0
+    iron: int = 0
+    diamond: int = 0
+    sapling: int = 0
+    wood_pickaxe: int = 0
+    stone_pickaxe: int = 0
+    iron_pickaxe: int = 0
+    wood_sword: int = 0
+    stone_sword: int = 0
+    iron_sword: int = 0
+
+
+@struct.dataclass
+class Mobs:
+    position: jnp.ndarray
+    health: int
+    mask: bool
+    attack_cooldown: int
+
+
+@struct.dataclass
+class EnvState:
+    map: jnp.ndarray
+    mob_map: jnp.ndarray
+
+    player_position: jnp.ndarray
+    player_direction: int
+
+    # Intrinsics
+    player_health: int
+    player_food: int
+    player_drink: int
+    player_energy: int
+    is_sleeping: bool
+
+    # Second order intrinsics
+    player_recover: float
+    player_hunger: float
+    player_thirst: float
+    player_fatigue: float
+
+    inventory: Inventory
+
+    zombies: Mobs
+    cows: Mobs
+    skeletons: Mobs
+    arrows: Mobs
+    arrow_directions: jnp.ndarray
+
+    growing_plants_positions: jnp.ndarray
+    growing_plants_age: jnp.ndarray
+    growing_plants_mask: jnp.ndarray
+
+    light_level: float
+
+    state_rng: Any
+
+    timestep: int
+
+    fractal_noise_angles: tuple[int, int, int, int] = (None, None, None, None)
+
+
+## SKILL CLASS TEMPLATE
+
+Key rules:
+- Each sub-goal requires **one condition method per possible case**. A case is one specific configuration under which the sub-goal must be satisfied. If the sub-goal is always the same (fixed), one method suffices. If the environment varies the configuration (e.g. draws from a pool at episode start), write one method per pool member.
+- Every condition method follows the same structure: check whether this case is active this episode (`applicable`), then check whether the sub-goal is already met (`met`). Return `(NOT applicable) OR met` — True means satisfied or irrelevant, False means the paired prerequisite should be dispatched.
+- When there are multiple cases, at most one will have `applicable = True` per episode; the rest pass through immediately without effect.
+- `cond_fns` and `prereq_fns` must be the **same length** and aligned by index.
+
+# Template example for when multiple rules are applicable for one skill, i.e. rule is being sampled per episode.
+class SkillName:
+    """One-line description of what this skill achieves."""
+
+    def __init__(self):
+        self.parent_skill_index = $skill_index   # unique integer, from the proposal
+        self.assigned_reward    = 1.0
+
+        self.cond_fns = (
+            # Sub-goal 1: one branch per possible case the environment may assign.
+            # Exactly one of these returns a meaningful False per episode; the rest pass through.
+            lambda states: self._cond_subgoal1_case1(*states),
+            lambda states: self._cond_subgoal1_case2(*states),
+            # ... one entry per case in sub-goal 1's pool ...
+
+            # Sub-goal 2: same pattern, different pool of cases.
+            lambda states: self._cond_subgoal2_case1(*states),
+            lambda states: self._cond_subgoal2_case2(*states),
+            # ... one entry per case in sub-goal 2's pool ...
+
+            ...
+        )
+        self.prereq_fns = (
+            # Same length and order as cond_fns.
+            lambda states: self._do_subgoal1_case1(*states),
+            lambda states: self._do_subgoal1_case2(*states),
+
+            lambda states: self._do_subgoal2_case1(*states),
+            lambda states: self._do_subgoal2_case2(*states),
+        )
+
+    # --- Sub-goal 1 branches ---
+    # All branches check the same sub-goal; they differ only in which case is active.
+
+    def _cond_subgoal1_case1(self, prev, cur) -> jnp.bool_:
+        applicable = <True when the environment assigned case1 for this sub-goal>
+        met        = <True when sub-goal 1 is already satisfied>
+        return jnp.logical_or(jnp.logical_not(applicable), met)
+
+    def _do_subgoal1_case1(self, prev, cur):
+        return <PREREQ_SKILL_FOR_CASE1>, 0.0, False
+
+    def _cond_subgoal1_case2(self, prev, cur) -> jnp.bool_:
+        applicable = <True when the environment assigned case2 for this sub-goal>
+        met        = <True when sub-goal 1 is already satisfied>
+        return jnp.logical_or(jnp.logical_not(applicable), met)
+
+    def _do_subgoal1_case2(self, prev, cur):
+        return <PREREQ_SKILL_FOR_CASE2>, 0.0, False
+
+    # --- Sub-goal 2 branches ---
+    def _cond_subgoal2_case1(self, prev, cur) -> jnp.bool_:
+        applicable = <True when the environment assigned case1 for this sub-goal>
+        met        = <True when sub-goal 2 is already satisfied>
+        return jnp.logical_or(jnp.logical_not(applicable), met)
+
+    def _do_subgoal2_case1(self, prev, cur):
+        return <PREREQ_SKILL_FOR_CASE1>, 0.0, False
+
+    def _cond_subgoal2_case2(self, prev, cur) -> jnp.bool_:
+        applicable = <True when the environment assigned case2 for this sub-goal>
+        met        = <True when sub-goal 2 is already satisfied>
+        return jnp.logical_or(jnp.logical_not(applicable), met)
+
+    def _do_subgoal2_case2(self, prev, cur):
+        return <PREREQ_SKILL_FOR_CASE2>, 0.0, False
+
+    def _finalize(self, prev, cur):
+        success = <True when the overall skill goal is achieved>
+        reward  = jnp.where(success, self.assigned_reward, 0.0)
+        return self.parent_skill_index, reward, success
+
+    #### DO NOT CHANGE ANYTHING BEYOND THIS ####
+    def _dummy_condition(self, *args):
+        return jnp.bool_(True)
+
+    def _dummy_prereq(self, *args):
+        return (-1, 0.0, False)
+
+
+# Template example for when only one fixed rule exists for the skill, i.e. rules are episode independent.
+
+class SkillName:
+    """One-line description of what the skill achieves."""
+
+    def __init__(self):
+        self.parent_skill_index = $skill_index   # unique integer, from the proposal
+        self.assigned_reward    = 1.0
+
+        # Tuples of lambdas — each takes a single `states` argument and unpacks it.
+        # Leave as empty tuples () if there are no preconditions.
+        self.cond_fns = (
+            # lambda states: self._condition_1(*states),
+        )
+        self.prereq_fns = (
+            # lambda states: self._do_condition1(*states),
+        )
+
+    # def _condition_1(self, prev, cur) -> jnp.bool_:
+    #     """Return True when the precondition is already satisfied."""
+    #     return <env condition 1>
+
+    # def _do_condition1(self, prev, cur):
+    #     """Return the skill that should run to satisfy _condition_1."""
+    #     return <prerequisite_skill_index>, 0.0, False
+
+    def _finalize(self, prev, cur):
+        """Return (parent_index, reward, success_bool) for this step."""
+        success = <your_success_condition_here>
+        reward  = jnp.where(success, self.assigned_reward, 0.0)
+        return self.parent_skill_index, reward, success
+
+    #### DO NOT CHANGE ANYTHING BEYOND THIS ####
+    def _dummy_condition(self, *args):
+        return jnp.bool_(True)
+
+    def _dummy_prereq(self, *args):
+        return (-1, 0.0, False)
+
+
+
+

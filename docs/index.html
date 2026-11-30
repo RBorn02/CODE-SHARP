@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CODE-SHARP · NeurIPS 2026</title>
+<meta name="description" content="CODE-SHARP: Continuous Open-ended Discovery and Evolution of Skills as Hierarchical Reward Programs. Accepted at NeurIPS 2026.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CODE-SHARP · NeurIPS 2026">
+<meta property="og:description" content="CODE-SHARP: Continuous Open-ended Discovery and Evolution of Skills as Hierarchical Reward Programs. Accepted at NeurIPS 2026.">
+<meta property="og:image" content="https://rborn02.github.io/CODE-SHARP/media/extended-composite.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 30 16 16 30 2 16z' fill='%230a7378'/%3E%3Cpath d='M16 8 24 16 16 24 8 16z' fill='%235fd1d5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one 1120px column. Header, then a teaser band (video + its milestone list),
+   abstract at reading width, the method figure on a white plate, then the episode gallery. */
+:root {
+  color-scheme: light;
+  --bg: #f3f6f4;
+  --surface: #ffffff;
+  --fg: #14201b;
+  --muted: #55645d;
+  --line: #d3ddd8;
+  --accent: #0a7378;        /* diamond teal, darkened for light ground */
+  --accent-soft: #dcefee;
+  --accent-ink: #ffffff;
+  --chip: #e7eeea;
+  --edge: #b2c0b9;
+  --accent-2: #b4532a;      /* skills built on the selected one */
+  --evo: #7a4cc4;           /* evolved (mutated) skill versions */
+  --node-stroke: #8a9a92;
+  --cat-nav: #d3eae6; --cat-gather: #ece3cc; --cat-craft: #e3d8f0; --cat-fight: #f3d6d0; --cat-survive: #d6e3f3;
+  --plate: #ffffff;         /* figure plate: white in both themes */
+  --screen: #000000;        /* the game's own black frame */
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.5rem;
+  --step-3: clamp(1.75rem, 1.3rem + 1.6vw, 2.25rem);
+  --step-5: clamp(3.25rem, 2.2rem + 5vw, 6rem);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1210; --surface: #141c19; --fg: #e4ebe7; --muted: #9babA2; --line: #26322d;
+    --accent: #5fd1d5; --accent-soft: #11302f; --accent-ink: #052224; --chip: #1b2622;
+    --edge: #3c4b45;
+    --accent-2: #f29a6d; --node-stroke: #5d6c65; --evo: #b89cf2;
+    --cat-nav: #16332f; --cat-gather: #382f1d; --cat-craft: #2d2540; --cat-fight: #3d221d; --cat-survive: #1c2b3b;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: var(--accent); }
+a:focus-visible, video:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- header ---------- */
+header.hero { padding-block: 3.5rem 2.5rem; }
+.hero .wrap { display: grid; gap: 1.5rem; }
+.venue {
+  display: inline-flex; align-items: center; gap: 0.6rem; justify-self: start;
+  font-family: var(--font-mono); font-size: var(--step--1); font-weight: 500;
+  letter-spacing: 0.04em;
+  padding: 0.35rem 0.75rem 0.35rem 0.4rem;
+  border: 1px solid var(--accent); border-radius: 999px; color: var(--accent);
+}
+.venue b {
+  background: var(--accent); color: var(--accent-ink); font-weight: 500;
+  border-radius: 999px; padding: 0.1rem 0.55rem;
+}
+.title-block { display: grid; gap: 0.75rem; }
+h1 {
+  font-size: var(--step-5); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em;
+}
+h1 .dash { color: var(--accent); }
+.subtitle {
+  font-family: var(--font-display); font-weight: 500;
+  font-size: var(--step-3); line-height: 1.2; letter-spacing: -0.01em; max-width: 30ch;
+}
+.subtitle em { font-style: normal; color: var(--accent); }
+.authors { display: grid; gap: 0.35rem; }
+.authors ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; font-size: var(--step-1); font-weight: 500; }
+.authors sup, .affil sup { color: var(--accent); font-weight: 600; margin-left: 0.1em; }
+.affil { color: var(--muted); font-size: var(--step--1); display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.btn {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+  padding: 0.65rem 1.1rem; border-radius: 8px;
+  font-weight: 600; text-decoration: none; font-size: var(--step-0);
+  border: 1px solid var(--fg); color: var(--fg); background: transparent;
+  transition: background-color 0.15s, color 0.15s;
+}
+.btn.primary { background: var(--fg); color: var(--bg); }
+.btn:hover { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn small { font-family: var(--font-mono); font-weight: 400; font-size: var(--step--1); opacity: 0.8; }
+.btn svg { width: 1.1em; height: 1.1em; flex: none; }
+
+/* ---------- sections ---------- */
+section { padding-block: 3rem; border-top: 1px solid var(--line); }
+.section-head { display: grid; gap: 0.4rem; margin-bottom: 1.75rem; }
+h2 { font-size: var(--step-3); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+h3 { font-size: var(--step-2); font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; }
+.prose { max-width: 68ch; display: grid; gap: 1rem; }
+.lede { color: var(--muted); max-width: 68ch; }
+
+/* ---------- game screen ---------- */
+.screen {
+  background: var(--screen); border-radius: 6px; overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.screen video { display: block; width: 100%; height: auto; max-width: 100%; }
+.player { display: grid; gap: 0.5rem; width: 100%; min-width: 0; }
+
+/* milestone marks under a clip: one tick per milestone, at the moment it is reached */
+.track { position: relative; height: 18px; }
+.track::before, .track-fill { content: ""; position: absolute; left: 0; top: 8px; height: 2px; border-radius: 1px; }
+.track::before { right: 0; background: var(--line); }
+.track-fill { width: 0; background: var(--accent); }
+.tick {
+  position: absolute; top: 0; width: 14px; height: 18px; margin-left: -7px; padding: 0;
+  border: 0; background: transparent; cursor: pointer;
+}
+.tick::after {
+  content: ""; position: absolute; left: 6px; top: 3px; width: 2px; height: 12px;
+  border-radius: 1px; background: var(--muted);
+}
+.tick.done::after { background: var(--accent); }
+.tick:hover::after, .tick:focus-visible::after { background: var(--fg); top: 1px; height: 16px; }
+.tick:focus-visible { outline: none; }
+.track-note { font-size: var(--step--1); color: var(--muted); }
+
+/* ---------- teaser ---------- */
+.teaser { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 2.5rem; align-items: start; }
+.teaser .player { max-width: 460px; }
+.teaser-text { display: grid; gap: 1rem; min-width: 0; }
+.milestones { list-style: none; counter-reset: m; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+.milestones li {
+  counter-increment: m; display: grid; grid-template-columns: 2rem 1fr; align-items: baseline; gap: 0.5rem;
+  font-size: 0.95rem;
+}
+.milestones li::before {
+  content: counter(m); font-family: var(--font-mono); font-size: var(--step--1);
+  font-variant-numeric: tabular-nums; text-align: center; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 4px; line-height: 1.5;
+}
+.milestones.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; }
+/* states set by the script while the clip plays */
+.milestones li { transition: color 0.2s; }
+.milestones.is-synced li { color: var(--muted); }
+.milestones.is-synced li::before { border-color: var(--line); color: var(--muted); }
+.milestones.is-synced li.current { color: var(--fg); font-weight: 600; }
+.milestones.is-synced li.current::before { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.milestones.is-synced li.done { color: var(--fg); }
+.milestones.is-synced li.done::before { content: "\2713"; border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.fact { font-family: var(--font-mono); font-size: var(--step--1); color: var(--muted); }
+.fact strong { color: var(--fg); font-weight: 500; }
+
+/* ---------- figure ---------- */
+figure { margin: 0; display: grid; gap: 1rem; }
+.plate { background: var(--plate); border-radius: 10px; padding: clamp(0.75rem, 2vw, 1.75rem); box-shadow: 0 0 0 1px var(--line); }
+.plate img { display: block; width: 100%; height: auto; }
+figcaption { color: var(--muted); font-size: 0.95rem; max-width: 80ch; }
+figcaption b { color: var(--fg); font-weight: 600; }
+
+/* ---------- gallery ---------- */
+.env { display: grid; gap: 1.25rem; }
+.env + .env { margin-top: 3rem; }
+.env-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; }
+.env-head p { color: var(--muted); max-width: 70ch; }
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; align-items: start; }
+.card { display: grid; gap: 0.9rem; min-width: 0; }
+.card.portrait .player { max-width: 400px; }
+.card-text { display: grid; gap: 0.6rem; }
+.goal { font-family: var(--font-mono); font-size: var(--step--1); color: var(--accent); }
+
+.chain-label { font-size: var(--step--1); color: var(--muted); }
+.chain { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 0.25rem; }
+.chain li {
+  font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.4;
+  background: var(--chip); border-radius: 4px; padding: 0.15rem 0.4rem;
+  display: inline-flex; align-items: center;
+}
+.chain li + li::before { content: "›"; color: var(--muted); margin-right: 0.35rem; margin-left: -0.1rem; }
+.chain li.goal-skill { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.chain li { transition: opacity 0.2s, background-color 0.2s, color 0.2s; }
+.chain.is-synced li { opacity: 0.4; }
+.chain.is-synced li.seen { opacity: 1; }
+.chain.is-synced li.active, .chain.is-synced li.done { opacity: 1; background: var(--accent); color: var(--accent-ink); }
+.chain.is-synced li.active::before, .chain.is-synced li.done::before { color: inherit; }
+.chain.is-synced li.done::after { content: "\00a0\2713"; }
+
+/* ---------- skill archive explorer ---------- */
+.explorer { display: grid; gap: 1rem; }
+.ex-tools { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; }
+.ex-field { display: grid; gap: 0.3rem; font-size: var(--step--1); color: var(--muted); min-width: 0; }
+.ex-field input[type="search"], .ex-field select {
+  font: inherit; font-size: 0.95rem; color: var(--fg); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; padding: 0.45rem 0.6rem; min-width: 0;
+}
+.ex-search input { width: min(17rem, 100%); font-family: var(--font-mono); font-size: 0.85rem; }
+.ex-field input:focus-visible, .ex-field select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.seg { display: inline-flex; flex-wrap: wrap; background: var(--chip); border-radius: 8px; padding: 0.2rem; gap: 0.2rem; }
+.seg button {
+  font: inherit; font-size: 0.875rem; font-weight: 600; color: var(--muted); background: transparent;
+  border: 0; border-radius: 6px; padding: 0.35rem 0.7rem; cursor: pointer;
+}
+.seg button[aria-checked="true"], .seg button[aria-pressed="true"] { background: var(--surface); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
+.seg button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.ex-iter input { width: min(15rem, 100%); accent-color: var(--accent); }
+.ex-iter output { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--fg); }
+.ex-main { position: relative; }
+.ex-canvas {
+  position: relative; height: 640px; background: var(--surface); border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--line); overflow: hidden; touch-action: none; cursor: grab;
+}
+.ex-canvas.dragging { cursor: grabbing; }
+.ex-canvas:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ex-canvas svg { display: block; width: 100%; height: 100%; user-select: none; }
+.ex-zoom { position: absolute; left: 0.75rem; bottom: 0.75rem; display: flex; gap: 0.35rem; }
+.ex-zoom button {
+  font: inherit; font-weight: 600; min-width: 2.25rem; height: 2.25rem; padding: 0 0.65rem; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer;
+}
+.ex-zoom button:hover { border-color: var(--accent); color: var(--accent); }
+.ex-zoom button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.ex-status { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--muted); }
+/* details: overlay on the right of the graph while a skill is selected */
+.ex-panel {
+  position: absolute; top: 0.75rem; right: 0.75rem; bottom: 0.75rem; width: min(23rem, calc(100% - 1.5rem)); z-index: 2;
+  background: var(--surface); border-radius: 10px; box-shadow: 0 8px 28px rgba(9, 30, 26, 0.16), 0 0 0 1px var(--line);
+  padding: 1.1rem 1.2rem; overflow-y: auto; min-width: 0;
+  display: flex; flex-direction: column; gap: 0.85rem;
+}
+.ex-panel > * { flex: none; }   /* never squeeze content; the panel scrolls instead */
+.p-head { display: flex; justify-content: space-between; align-items: start; gap: 0.75rem; }
+.p-close {
+  flex: none; font: inherit; font-size: 1.1rem; line-height: 1; width: 2rem; height: 2rem; border-radius: 6px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer;
+}
+.p-close:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.ex-overview { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; align-items: center; font-size: 0.9rem; color: var(--muted); }
+.ex-overview strong { color: var(--fg); font-weight: 600; }
+.ex-overview .skill-links { display: inline-flex; }
+.ex-panel h3 { font-size: 1.25rem; font-family: var(--font-mono); font-weight: 500; letter-spacing: 0; word-break: break-word; }
+.ex-panel .ov-title { font-family: var(--font-display); font-weight: 700; font-size: var(--step-2); }
+.ex-panel p { font-size: 0.925rem; }
+.p-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem 1rem; margin: 0; }
+.p-facts div { display: grid; gap: 0.1rem; }
+.p-facts dt { font-size: var(--step--1); color: var(--muted); }
+.p-facts dd { margin: 0; font-family: var(--font-mono); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.p-label { font-size: var(--step--1) !important; color: var(--muted); margin-bottom: -0.4rem !important; }
+.p-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 0.9rem; }
+.p-compare > div { display: grid; gap: 0.35rem; align-content: start; min-width: 0; }
+.p-compare .p-label { margin-bottom: 0 !important; }
+.skill-links button.added { border-color: var(--evo); }
+.skill-links button.removed { text-decoration: line-through; color: var(--muted); }
+.evo-chip { display: inline-block; font-family: var(--font-mono); font-size: 0.72rem; color: var(--evo); border: 1px solid var(--evo); border-radius: 999px; padding: 0 0.45rem; margin-left: 0.4rem; vertical-align: 0.1rem; }
+.skill-links { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.skill-links button {
+  font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.4; color: var(--fg);
+  background: var(--chip); border: 1px solid transparent; border-radius: 4px; padding: 0.15rem 0.45rem; cursor: pointer;
+}
+.skill-links button:hover { border-color: var(--accent); }
+.skill-links button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.skill-links .none { font-size: 0.875rem; color: var(--muted); }
+.p-note { font-size: 0.875rem !important; color: var(--muted); }
+.ex-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; align-items: center; font-size: var(--step--1); color: var(--muted); }
+.ex-legend .lg { display: inline-flex; align-items: center; gap: 0.4rem; }
+.ex-legend svg { display: block; overflow: visible; }
+.ex-legend .ramp { width: 7rem; height: 0.7rem; border-radius: 3px; box-shadow: 0 0 0 1px var(--line); }
+.ex-legend .group { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }
+/* graph */
+.ex-edge { fill: none; stroke: var(--edge); stroke-width: 1.2; opacity: 0.75; }
+.ex-edge.anc { stroke: var(--accent); stroke-width: 2.4; opacity: 1; }
+.ex-edge.desc { stroke: var(--accent-2); stroke-width: 2.4; opacity: 1; }
+.ex-edge.evo { stroke-dasharray: 5 4; stroke: var(--evo); opacity: 0.9; }
+.ex-node .evo-mark { fill: var(--evo); stroke: var(--surface); stroke-width: 1.5; display: none; }
+.ex-node.has-evo .evo-mark { display: inline; }
+.ex-arrow { fill: var(--edge); }
+.ex-arrow.anc { fill: var(--accent); }
+.ex-arrow.desc { fill: var(--accent-2); }
+.ex-node { cursor: pointer; }
+.ex-node .shape { stroke: var(--node-stroke); stroke-width: 1; }
+.ex-node text { font-family: var(--font-mono); font-size: 12px; fill: var(--fg); pointer-events: none; }
+.ex-node.strong text { fill: var(--accent-ink); }
+.ex-node.sel .shape { stroke: var(--fg); stroke-width: 3; }
+.ex-node.anc .shape { stroke: var(--accent); stroke-width: 2.4; }
+.ex-node.desc .shape { stroke: var(--accent-2); stroke-width: 2.4; }
+.explorer.focus .ex-edge:not(.anc):not(.desc) { opacity: 0.07; }
+.explorer.focus .ex-node:not(.sel):not(.anc):not(.desc) { opacity: 0.2; }
+.ex-node.future, .ex-edge.future { display: none; }
+@media (max-width: 900px) {
+  .ex-canvas { height: 460px; }
+  .ex-panel { position: static; width: auto; max-height: 34rem; margin-top: 1rem; box-shadow: 0 0 0 1px var(--line); }
+}
+
+/* ---------- skill hierarchy ---------- */
+.hier { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2.25rem; align-items: start; }
+.hier-player { display: grid; gap: 0.9rem; min-width: 0; }
+.hier + .cards { margin-top: 3rem; }
+.clip-text { display: grid; gap: 0.4rem; }
+.hier-graph { min-width: 0; }
+.graph-box { overflow-x: auto; }
+.skill-graph { display: block; width: 100%; height: auto; max-width: 100%; }
+/* no transitions in the graph: at 15 steps per second the route changes every 67 ms */
+.skill-graph .edge { fill: none; stroke: var(--edge); stroke-width: 1.4; }
+.skill-graph .edge.route { stroke: var(--accent); stroke-width: 2.6; }
+.skill-graph .edge.out { opacity: 0.25; }
+.skill-graph .arrowhead { fill: var(--edge); }
+.skill-graph .arrowhead.route { fill: var(--accent); }
+.skill-graph .node rect { fill: var(--surface); stroke: var(--line); stroke-width: 1; }
+.skill-graph .node text { font-family: var(--font-mono); font-size: 12px; fill: var(--fg); }
+.skill-graph.is-synced .node { opacity: 0.42; }
+.skill-graph.is-synced .node.used, .skill-graph.is-synced .node.route,
+.skill-graph.is-synced .node.active, .skill-graph.is-synced .node.done, .skill-graph.is-synced .node.goal { opacity: 1; }
+.skill-graph.is-synced .node.out { opacity: 0.16; }
+.skill-graph .node.goal rect { stroke: var(--accent); stroke-width: 2; }
+.skill-graph .node.goal text { font-weight: 500; }
+.skill-graph .node.route rect { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+.skill-graph .node.active rect, .skill-graph .node.done rect { fill: var(--accent); stroke: var(--accent); }
+.skill-graph .node.active text, .skill-graph .node.done text { fill: var(--accent-ink); }
+.hier-graph figcaption { display: grid; gap: 0.6rem; }
+.legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; font-size: var(--step--1); color: var(--muted); }
+.legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
+.legend i { display: inline-block; width: 1.4rem; height: 0.8rem; border-radius: 3px; border: 1px solid var(--line); background: var(--surface); }
+.legend .l-goal { border: 2px solid var(--accent); }
+.legend .l-route { background: var(--accent-soft); border-color: var(--accent); }
+.legend .l-active { background: var(--accent); border-color: var(--accent); }
+.legend .l-unused { opacity: 0.42; }
+
+footer { border-top: 1px solid var(--line); padding-block: 2rem 3rem; color: var(--muted); font-size: var(--step--1); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; justify-content: space-between; }
+
+@media (max-width: 820px) {
+  .hier { grid-template-columns: minmax(0, 1fr); }
+  .teaser { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .teaser .player { max-width: 420px; }
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+}
+@media (max-width: 640px) {
+  /* keep the figure legible on phones: it scrolls sideways inside its plate */
+  .plate { overflow-x: auto; }
+  .plate img { width: 760px; max-width: none; }
+}
+@media (max-width: 520px) {
+  /* keep graph labels legible on phones: the graph scrolls sideways */
+  .skill-graph { width: 520px; max-width: none; }
+}
+@media (max-width: 480px) {
+  header.hero { padding-block: 2.25rem 1.75rem; }
+  .milestones.two-col { grid-template-columns: minmax(0, 1fr); }
+  .btn { flex: 1 1 auto; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .milestones li, .chain li { transition: none; }
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <span class="venue"><b>Accepted</b>NeurIPS 2026</span>
+    <div class="title-block">
+      <h1>CODE<span class="dash">-</span>SHARP</h1>
+      <p class="subtitle"><em>C</em>ontinuous <em>O</em>pen-ended <em>D</em>iscovery and <em>E</em>volution of <em>S</em>kills as <em>H</em>ierarchical <em>R</em>eward <em>P</em>rograms</p>
+    </div>
+    <div class="authors">
+      <ul>
+        <li>Richard Bornemann<sup>1</sup></li>
+        <li>Pierluigi Vito Amadori<sup>2</sup></li>
+        <li>Antoine Cully<sup>1</sup></li>
+      </ul>
+      <div class="affil">
+        <span><sup>1</sup>BOLD, Imperial College London</span>
+        <span><sup>2</sup>Sony Interactive Entertainment</span>
+      </div>
+    </div>
+    <nav class="links" aria-label="Paper and code">
+      <a class="btn primary" href="https://arxiv.org/abs/2602.10085" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+        Paper <small>arXiv:2602.10085</small>
+      </a>
+      <a class="btn" href="https://github.com/RBorn02/CODE-SHARP" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+        Code <small>GitHub</small>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<section aria-labelledby="teaser-title">
+  <div class="wrap teaser">
+    <div class="player">
+    <div class="screen">
+      <video data-timeline="extended-composite" src="media/extended-composite.mp4" poster="media/extended-composite.jpg" width="704" height="832"
+             muted loop playsinline autoplay controls preload="metadata"
+             aria-label="Craftax (Extended) episode: the agent completes the eleven milestones of the Composite benchmark"></video>
+    </div>
+    <div class="track" data-timeline="extended-composite" role="group" aria-label="Jump to a milestone" hidden></div>
+    </div>
+    <div class="teaser-text">
+      <p class="eyebrow">Craftax (Extended) · Composite benchmark</p>
+      <h2 id="teaser-title">Eleven milestones, one episode</h2>
+      <p>A foundation model composes skills from the discovered archive into a policy written in code. The agent, trained only on the discovered skills, follows that policy without any further training.</p>
+      <ol class="milestones two-col" data-timeline="extended-composite">
+        <li>Craft a wood pickaxe</li>
+        <li>Craft a stone pickaxe</li>
+        <li>Craft a stone sword</li>
+        <li>Craft torches</li>
+        <li>Craft arrows</li>
+        <li>Collect a sapling</li>
+        <li>Descend to the dungeon</li>
+        <li>Find a potion</li>
+        <li>Kill a dungeon mob</li>
+        <li>Ascend to the overworld</li>
+        <li>Replenish hunger</li>
+      </ol>
+      <p class="fact">Episode shown: <strong>all 11 milestones in order, about 280 steps</strong></p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="abstract-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="abstract-title">Abstract</h2>
+    </div>
+    <div class="prose">
+      <p>A core quality of general intelligence is the ability to open-endedly expand and evolve its set of mastered skills autonomously. While recent Foundation Model (FM) driven approaches have shown promising results towards this goal, they typically rely on significant human-in-the-loop engineering, limiting their transferability to novel environments. To address this, we introduce Continuous Open-ended Discovery and Evolution of Skills as Hierarchical Reward Programs (CODE-SHARP), a framework that leverages FMs to open-endedly grow and evolve an archive of Python programs encoding skills to train a generalist agent policy entirely from scratch via reinforcement learning, directly from source code. These programs, termed Skills as Hierarchical Reward Programs (SHARPs), each encode a local success condition and a set of prerequisites delegated to previously discovered SHARPs. At runtime, SHARPs dynamically route the agent through their prerequisite chain based on the current state, rewarding each completion along the way, requiring the agent to learn only the marginal behaviour each new SHARP introduces, enabling efficient learning of long-horizon skills without any pre-defined rewards. On Craftax-Classic and XLand-MiniGrid, agents trained fully autonomously by CODE-SHARP outperform previous works by 6x and 2.7x in median performance and are the only agents capable of crafting iron tools and mining diamonds. On AI2-THOR, CODE-SHARP achieves 66.7% median success versus 0% for ELLM and OMNI, using only the initial environment state instead of the full source code. Scaled to Craftax-Extended, CODE-SHARP trains a generalist agent on over 90 discovered SHARPs, enabling the agent to solve challenging long-horizon tasks zero-shot, matching agents trained on ground-truth rewards.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="method-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="method-title">Method</h2>
+    </div>
+    <figure>
+      <div class="plate">
+        <img src="media/pipeline.webp" width="2200" height="1007"
+             alt="CODE-SHARP pipeline. Left: skill proposal generator, implementor and judge, followed by a syntax check and environment evaluation. Right: skill mutation generator and implementor, followed by a syntax check and environment evaluation. Centre: the skill archive, a graph of skills connected by their prerequisites.">
+      </div>
+      <figcaption><b>Two foundation-model loops grow the skill archive.</b> Left: novel skills are proposed, implemented as Python reward programs (SHARPs) and filtered by a novelty judge and a code check before they are evaluated in the environment. Right: existing skills are mutated, and mutations are evaluated directly in the environment. Accepted skills and mutations enter the archive (centre), where each SHARP delegates its prerequisites to earlier SHARPs.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section aria-labelledby="archive-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="archive-title">The discovered skill archive</h2>
+      <p class="lede">The final archive of one Craftax (Extended) run: 96 skills that CODE-SHARP discovered without supervision over 100 iterations. Each arrow points from a prerequisite to a skill whose program delegates to it. Select a skill to trace what it builds on and what builds on it.</p>
+    </div>
+    <div class="explorer" id="explorer">
+      <div class="ex-tools">
+        <label class="ex-field ex-search"><span>Find a skill</span>
+          <input id="ex-search" type="search" list="ex-names" placeholder="e.g. CraftIronPickaxe" autocomplete="off" spellcheck="false"></label>
+        <datalist id="ex-names"></datalist>
+        <label class="ex-field"><span>Colour by</span>
+          <select id="ex-color">
+            <option value="iteration">Discovery iteration</option>
+            <option value="type">Skill type</option>
+          </select></label>
+        <div class="ex-field"><span id="ex-view-label">Prerequisites</span>
+          <div class="seg" role="radiogroup" aria-labelledby="ex-view-label">
+            <button type="button" role="radio" aria-checked="true" data-view="original">Original programs</button>
+            <button type="button" role="radio" aria-checked="false" data-view="evolved">With evolved versions</button>
+          </div></div>
+        <label class="ex-field ex-iter"><span>Archive after iteration <output id="ex-iter-out">100</output></span>
+          <input id="ex-iter" type="range" min="2" max="100" value="100" step="1"></label>
+      </div>
+      <div class="ex-main">
+        <div class="ex-canvas" id="ex-canvas" tabindex="0" role="application" aria-label="Skill archive graph. Drag to pan; scroll, pinch or press plus and minus to zoom; press 0 to fit.">
+          <svg id="ex-svg" aria-hidden="true">
+            <defs>
+              <marker id="ex-arr" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path class="ex-arrow" d="M0,0 L8,4 L0,8 z"/></marker>
+              <marker id="ex-arr-anc" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path class="ex-arrow anc" d="M0,0 L8,4 L0,8 z"/></marker>
+              <marker id="ex-arr-desc" viewBox="0 0 8 8" refX="7" refY="4" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path class="ex-arrow desc" d="M0,0 L8,4 L0,8 z"/></marker>
+            </defs>
+            <g id="ex-view"><g id="ex-edges"></g><g id="ex-nodes"></g></g>
+          </svg>
+          <div class="ex-zoom">
+            <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+            <button type="button" data-zoom="out" aria-label="Zoom out">&minus;</button>
+            <button type="button" data-zoom="fit">Fit</button>
+          </div>
+          <p class="ex-status" id="ex-status">Loading the archive&hellip;</p>
+        </div>
+        <aside class="ex-panel" id="ex-panel" aria-live="polite" aria-label="Skill details" hidden></aside>
+      </div>
+      <div class="ex-overview" id="ex-overview"></div>
+      <div class="ex-legend" id="ex-legend"></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="episodes-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="episodes-title">The agent in Craftax</h2>
+      <p class="lede">Each clip is one episode of the goal-conditioned agent. The agent sees the game and the name of the skill that is currently active; the caption at the top of every frame shows the goal and the active skill. Clips play at 15 environment steps per second unless noted.</p>
+    </div>
+
+    <div class="env" aria-labelledby="classic-title">
+      <div class="env-head">
+        <h3 id="classic-title">Craftax-Classic</h3>
+        <p>A single goal skill is fixed for the whole episode. At every step its program checks its preconditions in order and hands control to the prerequisite skill of the first one that is not met, which can delegate further in turn. The skill at the end of this route is the one the agent works on.</p>
+      </div>
+      <div class="hier">
+        <div class="hier-player">
+          <div class="screen">
+            <video data-timeline="classic-mine-iron" src="media/classic-mine-iron.mp4" poster="media/classic-mine-iron.jpg" width="576" height="576"
+                   muted loop playsinline autoplay controls preload="metadata"
+                   aria-label="Craftax-Classic episode: the agent mines iron"></video>
+          </div>
+          <div class="card-text">
+            <p class="goal">Goal skill: MineIron</p>
+            <h3>Mine iron, step by step</h3>
+            <p>Iron needs a stone pickaxe, a stone pickaxe needs wood, stone and a crafting table, and stone needs a wood pickaxe. The graph shows which part of this hierarchy the goal&#8217;s program routes the agent through at each step.</p>
+            <p class="fact">Episode shown: <strong>64 steps, played at 1.5 steps per second</strong></p>
+          </div>
+        </div>
+        <figure class="hier-graph">
+          <div class="graph-box">
+<svg class="skill-graph" viewBox="0 0 444 380" width="444" height="380" role="img" aria-label="Prerequisite hierarchy of the MineIron skill: 10 skills">
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="4" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="arrowhead"/></marker><marker id="arrow-route" viewBox="0 0 8 8" refX="4" refY="4" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" class="arrowhead route"/></marker></defs>
+<g class="edges">
+<path class="edge" data-edge="MineIron>CraftStonePickaxe" d="M207.4,36.0 C207.4,48.5 126.9,48.5 126.9,61.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="MineIron>NavigateToIron" d="M217.4,36.0 C217.4,48.5 297.9,48.5 297.9,61.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="NavigateToIron>CraftWoodPickaxe" d="M297.9,92.0 C297.9,113.0 343.0,113.0 343.0,134.0 C343.0,153.5 373.2,153.5 373.2,173.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="CraftWoodPickaxe>MineWood" d="M373.2,204.0 C373.2,225.0 285.9,225.0 285.9,246.0 C285.9,265.5 190.2,265.5 190.2,285.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="CraftWoodPickaxe>PlaceCraftingTable" d="M363.2,204.0 C363.2,216.5 194.7,216.5 194.7,229.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="PlaceCraftingTable>MineWood" d="M189.7,260.0 C189.7,272.5 180.2,272.5 180.2,285.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="MineWood>NavigateToTree" d="M180.2,316.0 C180.2,328.5 179.4,328.5 179.4,341.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="CraftStonePickaxe>MineWood" d="M116.9,92.0 C116.9,113.0 11.0,113.0 11.0,134.0 C11.0,162.0 41.0,162.0 41.0,190.0 C41.0,218.0 74.0,218.0 74.0,246.0 C74.0,265.5 170.2,265.5 170.2,285.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="CraftStonePickaxe>MineStone" d="M136.9,92.0 C136.9,104.5 279.4,104.5 279.4,117.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="CraftStonePickaxe>NavigateToCraftingTable" d="M126.9,92.0 C126.9,104.5 125.4,104.5 125.4,117.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="NavigateToCraftingTable>PlaceCraftingTable" d="M125.4,148.0 C125.4,169.0 132.5,169.0 132.5,190.0 C132.5,209.5 184.7,209.5 184.7,229.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="MineStone>CraftWoodPickaxe" d="M284.4,148.0 C284.4,160.5 363.2,160.5 363.2,173.0" marker-end="url(#arrow)"/>
+<path class="edge" data-edge="MineStone>NavigateToStone" d="M274.4,148.0 C274.4,160.5 217.9,160.5 217.9,173.0" marker-end="url(#arrow)"/>
+</g><g class="nodes">
+<g class="node" data-skill="MineIron" transform="translate(173.4,8.0)"><rect width="78.0" height="28" rx="6"/><text x="39.0" y="18.2" text-anchor="middle">MineIron</text></g>
+<g class="node" data-skill="NavigateToIron" transform="translate(237.1,64.0)"><rect width="121.5" height="28" rx="6"/><text x="60.8" y="18.2" text-anchor="middle">NavigateToIron</text></g>
+<g class="node" data-skill="CraftWoodPickaxe" transform="translate(300.2,176.0)"><rect width="136.0" height="28" rx="6"/><text x="68.0" y="18.2" text-anchor="middle">CraftWoodPickaxe</text></g>
+<g class="node" data-skill="PlaceCraftingTable" transform="translate(114.4,232.0)"><rect width="150.5" height="28" rx="6"/><text x="75.2" y="18.2" text-anchor="middle">PlaceCraftingTable</text></g>
+<g class="node" data-skill="MineWood" transform="translate(141.2,288.0)"><rect width="78.0" height="28" rx="6"/><text x="39.0" y="18.2" text-anchor="middle">MineWood</text></g>
+<g class="node" data-skill="NavigateToTree" transform="translate(118.7,344.0)"><rect width="121.5" height="28" rx="6"/><text x="60.8" y="18.2" text-anchor="middle">NavigateToTree</text></g>
+<g class="node" data-skill="CraftStonePickaxe" transform="translate(55.3,64.0)"><rect width="143.2" height="28" rx="6"/><text x="71.6" y="18.2" text-anchor="middle">CraftStonePickaxe</text></g>
+<g class="node" data-skill="NavigateToCraftingTable" transform="translate(32.0,120.0)"><rect width="186.8" height="28" rx="6"/><text x="93.4" y="18.2" text-anchor="middle">NavigateToCraftingTable</text></g>
+<g class="node" data-skill="MineStone" transform="translate(236.8,120.0)"><rect width="85.2" height="28" rx="6"/><text x="42.6" y="18.2" text-anchor="middle">MineStone</text></g>
+<g class="node" data-skill="NavigateToStone" transform="translate(153.5,176.0)"><rect width="128.8" height="28" rx="6"/><text x="64.4" y="18.2" text-anchor="middle">NavigateToStone</text></g>
+</g></svg>
+          </div>
+          <figcaption>
+            <ul class="legend">
+              <li><i class="l-goal"></i>Goal</li>
+              <li><i class="l-route"></i>Route to the active skill</li>
+              <li><i class="l-active"></i>Active skill</li>
+              <li><i></i>Used earlier</li>
+              <li><i class="l-unused"></i>Not used yet</li>
+            </ul>
+            <p>Arrows point from a skill to the prerequisite skill its program delegates to. The graph holds the 10 skills of the archive that MineIron depends on; the routes were replayed from the recorded episode.</p>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <div class="screen">
+            <video data-timeline="classic-iron-pickaxe" src="media/classic-iron-pickaxe.mp4" poster="media/classic-iron-pickaxe.jpg" width="576" height="576"
+                   muted loop playsinline autoplay controls preload="metadata"
+                   aria-label="Craftax-Classic episode: the agent crafts an iron pickaxe"></video>
+          </div>
+          <div class="card-text">
+            <p class="goal">Goal skill: CraftIronPickaxe</p>
+            <h3>Craft an iron pickaxe</h3>
+            <p>The goal's program routes the agent through wood, a crafting table, a wood and a stone pickaxe, iron, coal and a furnace before the final craft.</p>
+            <p class="chain-label">Skills activated, in order of first use. The active skill is highlighted as the clip plays.</p>
+            <ol class="chain" data-timeline="classic-iron-pickaxe">
+              <li>NavigateToTree</li><li>MineWood</li><li>PlaceCraftingTable</li><li>CraftWoodPickaxe</li><li>NavigateToStone</li><li>MineStone</li><li>NavigateToCraftingTable</li><li>CraftStonePickaxe</li><li>NavigateToIron</li><li>MineIron</li><li>NavigateToCoal</li><li>MineCoal</li><li>PlaceFurnace</li><li class="goal-skill">CraftIronPickaxe</li>
+            </ol>
+            <p class="fact">Episode shown: <strong>137 steps</strong></p>
+          </div>
+        </article>
+        <article class="card">
+          <div class="screen">
+            <video data-timeline="classic-diamond" src="media/classic-diamond.mp4" poster="media/classic-diamond.jpg" width="576" height="576"
+                   muted loop playsinline autoplay controls preload="metadata"
+                   aria-label="Craftax-Classic episode: the agent mines a diamond"></video>
+          </div>
+          <div class="card-text">
+            <p class="goal">Goal skill: MineDiamond</p>
+            <h3>Mine a diamond</h3>
+            <p>Mining a diamond needs an iron pickaxe, so the same chain runs first. The agent then searches for a diamond through the night and mines it.</p>
+            <p class="chain-label">Skills activated, in order of first use. The active skill is highlighted as the clip plays.</p>
+            <ol class="chain" data-timeline="classic-diamond">
+              <li>NavigateToTree</li><li>MineWood</li><li>PlaceCraftingTable</li><li>CraftWoodPickaxe</li><li>NavigateToStone</li><li>MineStone</li><li>NavigateToCraftingTable</li><li>CraftStonePickaxe</li><li>NavigateToIron</li><li>MineIron</li><li>NavigateToCoal</li><li>MineCoal</li><li>PlaceFurnace</li><li>CraftIronPickaxe</li><li>NavigateToDiamond</li><li class="goal-skill">MineDiamond</li>
+            </ol>
+            <p class="fact">Episode shown: <strong>272 steps</strong></p>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="env" aria-labelledby="extended-title">
+      <div class="env-head">
+        <h3 id="extended-title">Craftax (Extended)</h3>
+        <p>For each long-horizon benchmark, the foundation model writes a policy in code that chains skills from the archive, and the agent follows it zero-shot. The caption shows the next benchmark milestone and the active skill. Milestones are ticked off as the clip reaches them; the marks under each clip jump to them.</p>
+      </div>
+      <div class="cards">
+        <article class="card portrait">
+          <div class="player">
+          <div class="screen">
+            <video data-timeline="extended-crafting" src="media/extended-crafting.mp4" poster="media/extended-crafting.jpg" width="704" height="832"
+                   muted loop playsinline autoplay controls preload="metadata"
+                   aria-label="Craftax (Extended) episode: the agent completes the Crafting benchmark up to iron armour"></video>
+          </div>
+          <div class="track" data-timeline="extended-crafting" role="group" aria-label="Jump to a milestone" hidden></div>
+          </div>
+          <div class="card-text">
+            <p class="goal">Crafting benchmark</p>
+            <h3>From wood to iron armour</h3>
+            <ol class="milestones" data-timeline="extended-crafting">
+              <li>Craft a wood pickaxe</li>
+              <li>Craft a stone pickaxe</li>
+              <li>Craft an iron pickaxe</li>
+              <li>Craft an iron sword</li>
+              <li>Craft iron armour</li>
+            </ol>
+            <p class="fact">Episode shown: <strong>all 5 milestones, about 500 steps</strong></p>
+          </div>
+        </article>
+        <article class="card portrait">
+          <div class="player">
+          <div class="screen">
+            <video data-timeline="extended-mines" src="media/extended-mines.mp4" poster="media/extended-mines.jpg" width="704" height="832"
+                   muted loop playsinline autoplay controls preload="metadata"
+                   aria-label="Craftax (Extended) episode: the agent completes the Mines Composite benchmark and finds a diamond in the Gnomish Mines"></video>
+          </div>
+          <div class="track" data-timeline="extended-mines" role="group" aria-label="Jump to a milestone" hidden></div>
+          </div>
+          <div class="card-text">
+            <p class="goal">Mines Composite benchmark</p>
+            <h3>Down to the Gnomish Mines</h3>
+            <ol class="milestones two-col" data-timeline="extended-mines">
+              <li>Craft a wood pickaxe</li>
+              <li>Craft a stone pickaxe</li>
+              <li>Craft torches</li>
+              <li>Descend to the dungeon</li>
+              <li>Kill 8 dungeon monsters</li>
+              <li>Descend to the Gnomish Mines</li>
+              <li>Place a torch</li>
+              <li>Kill a bat</li>
+              <li>Drink water</li>
+              <li>Find a diamond</li>
+            </ol>
+            <p class="fact">Episode shown: <strong>all 10 milestones, about 1,030 steps</strong></p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>CODE-SHARP · NeurIPS 2026</span>
+    <span><a href="https://arxiv.org/abs/2602.10085" target="_blank" rel="noopener">Paper</a> · <a href="https://github.com/RBorn02/CODE-SHARP" target="_blank" rel="noopener">Code</a></span>
+  </div>
+</footer>
+
+<script>
+// Skill archive explorer: pan/zoom graph of the discovered skills, with highlighting,
+// details and programs. Data: data/skill-archive.json (positions precomputed with dagre).
+(() => {
+  const root = document.getElementById("explorer");
+  if (!root) return;
+  const $ = id => document.getElementById(id);
+  const canvas = $("ex-canvas"), svg = $("ex-svg"), gView = $("ex-view"), gEdges = $("ex-edges"), gNodes = $("ex-nodes");
+  const panel = $("ex-panel"), legend = $("ex-legend"), status = $("ex-status"), overview = $("ex-overview");
+  const NS = "http://www.w3.org/2000/svg";
+  const TYPES = [
+    ["Navigation", "nav", "pill"], ["Resource Gathering", "gather", "box"], ["Crafting", "craft", "hex"],
+    ["Fighting", "fight", "oct"], ["Survival", "survive", "para"],
+  ];
+  const typeInfo = Object.fromEntries(TYPES.map(([t, key, shape]) => [t, { key, shape }]));
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const shapePath = (shape, w, h) => {
+    const a = w / 2, b = h / 2, c = 8;
+    switch (shape) {
+      case "pill": return `M${-a + b},${-b}H${a - b}A${b},${b} 0 0 1 ${a - b},${b}H${-a + b}A${b},${b} 0 0 1 ${-a + b},${-b}Z`;
+      case "hex": return `M${-a},0L${-a + 10},${-b}H${a - 10}L${a},0L${a - 10},${b}H${-a + 10}Z`;
+      case "oct": return `M${-a + c},${-b}H${a - c}L${a},${-b + c}V${b - c}L${a - c},${b}H${-a + c}L${-a},${b - c}V${-b + c}Z`;
+      case "para": return `M${-a + c},${-b}H${a}L${a - c},${b}H${-a}Z`;
+      default: return `M${-a + 3},${-b}H${a - 3}Q${a},${-b} ${a},${-b + 3}V${b - 3}Q${a},${b} ${a - 3},${b}H${-a + 3}Q${-a},${b} ${-a},${b - 3}V${-b + 3}Q${-a},${-b} ${-a + 3},${-b}Z`;
+    }
+  };
+
+  let D, byName, W, H, minIt, maxIt;
+  const state = { color: "iteration", view: "original", iter: 100, selected: null, hover: null };
+  let prereqs = {}, users = {}, visible = new Set();
+
+  // ---------- data ----------
+  fetch("data/skill-archive.json")
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(init)
+    .catch(() => { status.textContent = "The skill archive could not be loaded."; });
+
+  function init(data) {
+    D = data; W = D.meta.width; H = D.meta.height;
+    byName = Object.fromEntries(D.nodes.map(n => [n.name, n]));
+    minIt = Math.min(...D.nodes.map(n => n.discovered)); maxIt = D.meta.iterations;
+    const slider = $("ex-iter");
+    slider.min = minIt; slider.max = maxIt; slider.value = maxIt; state.iter = maxIt;
+    const dl = $("ex-names");
+    D.nodes.map(n => n.name).sort().forEach(name => { const o = document.createElement("option"); o.value = name; dl.appendChild(o); });
+
+    // edges (union of original and evolved links; visibility set per view)
+    for (const [key, d] of Object.entries(D.edges)) {
+      const [from, to] = key.split(">");
+      const p = el("path", { class: "ex-edge", d, "data-from": from, "data-to": to, "marker-end": "url(#ex-arr)" }, gEdges);
+      p.dataset.key = key;
+    }
+    // nodes
+    for (const n of D.nodes) {
+      const g = el("g", { class: "ex-node", transform: `translate(${n.x},${n.y})`, "data-name": n.name }, gNodes);
+      el("path", { class: "shape", d: shapePath(typeInfo[n.type].shape, n.w, n.h), fill: "var(--surface)" }, g);
+      el("circle", { class: "evo-mark", cx: n.w / 2 - 5, cy: -n.h / 2 + 1, r: 4.5 }, g);
+      const t = el("text", { "text-anchor": "middle", y: 4.2 }, g);
+      t.textContent = n.name;
+      const title = el("title", {}, g); title.textContent = n.name;
+      g.addEventListener("pointerenter", () => { state.hover = n.name; highlight(); });
+      g.addEventListener("pointerleave", () => { state.hover = null; highlight(); });
+    }
+    status.remove();
+    recompute(); recolor(); fit(); renderPanel();
+    new ResizeObserver(() => { if (!userMoved) fit(); }).observe(canvas);
+  }
+
+  // ---------- graph state ----------
+  const prereqsOf = n => {
+    const e = n.elite;
+    const evolved = state.view === "evolved" && e && e.index_matches && e.since <= state.iter;
+    return evolved ? e.prereqs : n.prereqs;
+  };
+  function recompute() {
+    visible = new Set(D.nodes.filter(n => n.discovered <= state.iter).map(n => n.name));
+    prereqs = {}; users = {};
+    D.nodes.forEach(n => { users[n.name] = []; });
+    for (const n of D.nodes) {
+      prereqs[n.name] = visible.has(n.name) ? prereqsOf(n).filter(p => visible.has(p)) : [];
+      prereqs[n.name].forEach(p => users[p].push(n.name));
+    }
+    gNodes.querySelectorAll(".ex-node").forEach(g => {
+      const n = byName[g.dataset.name];
+      g.classList.toggle("future", !visible.has(n.name));
+      g.classList.toggle("has-evo", !!(n.elite && n.elite.since <= state.iter));
+    });
+    gEdges.querySelectorAll(".ex-edge").forEach(p => {
+      const on = (prereqs[p.dataset.to] || []).includes(p.dataset.from);
+      p.classList.toggle("future", !on);
+      // dashed: a link only the evolved version of the skill has
+      p.classList.toggle("evo", on && state.view === "evolved" && !byName[p.dataset.to].prereqs.includes(p.dataset.from));
+    });
+    if (state.selected && !visible.has(state.selected)) state.selected = null;
+    $("ex-iter-out").textContent = state.iter;
+    highlight(); renderOverview();
+  }
+  const closure = (start, next) => {
+    const seen = new Set(), stack = [...next[start]];
+    while (stack.length) { const x = stack.pop(); if (!seen.has(x)) { seen.add(x); stack.push(...next[x]); } }
+    return seen;
+  };
+  function highlight() {
+    const focus = state.hover || state.selected;
+    root.classList.toggle("focus", !!focus);
+    const anc = focus ? closure(focus, prereqs) : new Set(), desc = focus ? closure(focus, users) : new Set();
+    gNodes.querySelectorAll(".ex-node").forEach(g => {
+      const n = g.dataset.name;
+      g.classList.toggle("sel", n === focus); g.classList.toggle("anc", anc.has(n)); g.classList.toggle("desc", desc.has(n));
+    });
+    gEdges.querySelectorAll(".ex-edge").forEach(p => {
+      const f = p.dataset.from, t = p.dataset.to;
+      const isAnc = !!focus && anc.has(f) && (t === focus || anc.has(t));
+      const isDesc = !!focus && desc.has(t) && (f === focus || desc.has(f));
+      p.classList.toggle("anc", isAnc); p.classList.toggle("desc", isDesc && !isAnc);
+      p.setAttribute("marker-end", isAnc ? "url(#ex-arr-anc)" : isDesc ? "url(#ex-arr-desc)" : "url(#ex-arr)");
+      if (isAnc || isDesc) gEdges.appendChild(p);
+    });
+  }
+
+  // ---------- colour ----------
+  const mix = pct => `color-mix(in srgb, var(--accent) ${pct.toFixed(0)}%, var(--surface))`;
+  function recolor() {
+    for (const n of D.nodes) {
+      const g = gNodes.querySelector(`[data-name="${n.name}"]`), shape = g.querySelector(".shape");
+      let fill, strong = false;
+      if (state.color === "type") fill = `var(--cat-${typeInfo[n.type].key})`;
+      else {
+        const pct = 8 + 80 * (n.discovered - minIt) / Math.max(1, maxIt - minIt); fill = mix(pct); strong = pct > 55;
+      }
+      shape.style.fill = fill;
+      g.classList.toggle("strong", strong);
+    }
+    renderLegend();
+  }
+  function renderLegend() {
+    const shapes = TYPES.map(([t, , shape]) =>
+      `<span class="lg"><svg width="30" height="14" viewBox="-15 -7 30 14" aria-hidden="true"><path d="${shapePath(shape, 28, 12)}" fill="${state.color === "type" ? `var(--cat-${typeInfo[t].key})` : "var(--surface)"}" stroke="var(--node-stroke)"/></svg>${t}</span>`).join("");
+    let colour = "";
+    if (state.color === "iteration")
+      colour = `<span class="lg">Discovered after iteration ${minIt}<span class="ramp" style="background:linear-gradient(90deg, ${mix(8)}, ${mix(88)})"></span>${maxIt}</span>`;
+    const lines = `<span class="lg"><svg width="26" height="6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="var(--accent)" stroke-width="2.4"/></svg>prerequisites it builds on</span><span class="lg"><svg width="26" height="6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="var(--accent-2)" stroke-width="2.4"/></svg>skills built on it</span>`;
+    const evo = `<span class="lg"><svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="4.5" fill="var(--evo)"/></svg>has an evolved version</span>` +
+      (state.view === "evolved" ? `<span class="lg"><svg width="26" height="6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="var(--evo)" stroke-width="1.6" stroke-dasharray="5 4"/></svg>link added by an evolved version</span>` : "");
+    legend.innerHTML = `<div class="group">${shapes}</div><div class="group">${colour}${lines}${evo}</div>`;
+  }
+
+  // ---------- details panel ----------
+  function linkList(names, sort = true) {
+    const box = document.createElement("div"); box.className = "skill-links";
+    if (!names.length) { const s = document.createElement("span"); s.className = "none"; s.textContent = "none"; box.appendChild(s); }
+    (sort ? [...names].sort() : [...names]).forEach(name => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = name;
+      b.addEventListener("click", () => select(name, true));
+      box.appendChild(b);
+    });
+    return box;
+  }
+  const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; panel.appendChild(e); return e; };
+  function renderOverview() {
+    const vis = D.nodes.filter(n => visible.has(n.name));
+    const links = vis.reduce((k, n) => k + prereqs[n.name].length, 0);
+    overview.replaceChildren();
+    const summary = document.createElement("span");
+    summary.innerHTML = "<strong></strong>";
+    summary.firstChild.textContent = `${vis.length} skills, ${links} links after iteration ${state.iter}`;
+    summary.append(": " + TYPES.map(([t]) => `${vis.filter(n => n.type === t).length} ${t}`).join(", ") + ".");
+    overview.appendChild(summary);
+    const hubs = vis.map(n => [n.name, closure(n.name, users).size]).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
+    const lab = document.createElement("span"); lab.textContent = "Most built upon:";
+    overview.append(lab, linkList(hubs, false));
+  }
+  function renderPanel() {
+    panel.replaceChildren();
+    const name = state.selected;
+    panel.hidden = !name;
+    if (!name) return;
+    const n = byName[name];
+    const anc = closure(name, prereqs), desc = closure(name, users);
+    const head = add("div", "p-head");
+    const hw = document.createElement("div");
+    const ey = document.createElement("p"); ey.className = "eyebrow"; ey.textContent = n.type;
+    const h3 = document.createElement("h3"); h3.textContent = n.name;
+    if (n.elite && n.elite.since <= state.iter) { const c = document.createElement("span"); c.className = "evo-chip"; c.textContent = "evolved"; h3.appendChild(c); }
+    hw.append(ey, h3);
+    const close = document.createElement("button"); close.type = "button"; close.className = "p-close";
+    close.setAttribute("aria-label", "Close details"); close.textContent = "\u00d7";
+    close.addEventListener("click", () => select(null));
+    head.append(hw, close);
+    add("p", "", n.description);
+    const dl = add("dl", "p-facts");
+    [["In the archive since", `iteration ${n.discovered}`],
+     ["Builds on", `${anc.size} skill${anc.size === 1 ? "" : "s"}`], ["Built on by", `${desc.size} skill${desc.size === 1 ? "" : "s"}`]]
+      .forEach(([k, v]) => { const d = document.createElement("div"); d.innerHTML = "<dt></dt><dd></dd>"; d.firstChild.textContent = k; d.lastChild.textContent = v; dl.appendChild(d); });
+    const ev = n.elite && n.elite.since <= state.iter ? n.elite : null;
+    const orig = n.prereqs.filter(p => visible.has(p)), evoPre = ev ? ev.prereqs.filter(p => visible.has(p)) : null;
+    const differs = ev && (orig.length !== evoPre.length || orig.some(p => !evoPre.includes(p)));
+    if (differs) {
+      const cmp = add("div", "p-compare");
+      [["Prerequisites, original program", orig, evoPre, "removed"], ["Prerequisites, evolved program", evoPre, orig, "added"]].forEach(([label, list, other, cls]) => {
+        const col = document.createElement("div");
+        const l = document.createElement("p"); l.className = "p-label"; l.textContent = label;
+        const links = linkList(list);
+        links.querySelectorAll("button").forEach(b => { if (!other.includes(b.textContent)) b.classList.add(cls); });
+        col.append(l, links); cmp.appendChild(col);
+      });
+    } else {
+      add("p", "p-label", "Direct prerequisites");
+      panel.appendChild(linkList(prereqs[name]));
+    }
+    add("p", "p-label", "Used directly by");
+    panel.appendChild(linkList(users[name]));
+    const fixes = (n.corrected || []).concat(n.elite && n.elite.since <= state.iter ? n.elite.corrected || [] : []);
+    const seenFix = new Set();
+    fixes.forEach(f => {
+      const key = `${f.index}>${f.intended}`; if (seenFix.has(key)) return; seenFix.add(key);
+      add("p", "p-note", `The program refers to ${f.intended} by index ${f.index}, which belongs to ${f.as_written} in this archive. The graph shows the intended link to ${f.intended}.`);
+    });
+    const e = n.elite;
+    const hasElite = e && e.since <= state.iter;
+    if (hasElite) {
+      const changed = [...new Set([...e.prereqs, ...n.prereqs])].some(p => e.prereqs.includes(p) !== n.prereqs.includes(p));
+      let note = `An evolved (mutated) version replaced the original program after iteration ${e.since}.`;
+      if (changed) note += ` It delegates to ${e.prereqs.length ? e.prereqs.join(", ") : "no prerequisite"}.`;
+      if (!e.index_matches) note += " This version declares a different skill index than the original.";
+      add("p", "p-note", note);
+    }
+  }
+  function select(name, center) {
+    state.selected = name;
+    highlight(); renderPanel();
+    if (name && center) centerOn(name);
+    if (!name) canvas.focus({ preventScroll: true });
+  }
+
+  // ---------- pan & zoom ----------
+  const view = { s: 1, x: 0, y: 0 };
+  const apply = () => gView.setAttribute("transform", `translate(${view.x},${view.y}) scale(${view.s})`);
+  const rect = () => canvas.getBoundingClientRect();
+  let minS = 0.1, userMoved = false;
+  function fit() {
+    const r = rect(); if (!r.width) return;
+    const s = Math.min(r.width / W, r.height / H) * 0.97;
+    minS = s * 0.8; view.s = s; view.x = (r.width - W * s) / 2; view.y = (r.height - H * s) / 2; apply();
+    userMoved = false;
+  }
+  function zoomAt(k, px, py) {
+    const s2 = Math.min(4, Math.max(minS, view.s * k)); k = s2 / view.s;
+    view.x = px - (px - view.x) * k; view.y = py - (py - view.y) * k; view.s = s2; apply();
+    userMoved = true;
+  }
+  function centerOn(name) {
+    const n = byName[name], r = rect();
+    // centre in the part of the graph the details panel leaves visible
+    const overlay = !panel.hidden && getComputedStyle(panel).position === "absolute";
+    const free = overlay ? r.width - panel.getBoundingClientRect().width - 24 : r.width;
+    view.s = Math.max(view.s, 0.9); view.x = free / 2 - n.x * view.s; view.y = r.height / 2 - n.y * view.s; apply();
+    userMoved = true;
+  }
+  canvas.addEventListener("wheel", e => {
+    if (!D) return;
+    e.preventDefault();
+    const r = rect(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top);
+  }, { passive: false });
+  const ptrs = new Map(); let drag = null, pinch = null;
+  canvas.addEventListener("pointerdown", e => {
+    if (!D || e.target.closest(".ex-zoom")) return;
+    canvas.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false, target: e.target };
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), s: view.s }; drag = null;
+    }
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()], r = rect();
+      zoomAt((pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d) / view.s, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top);
+    } else if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; canvas.classList.add("dragging"); }
+      if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; apply(); userMoved = true; }
+    }
+  });
+  const release = e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.delete(e.pointerId);
+    if (drag && !drag.moved && e.type === "pointerup") {
+      const node = drag.target.closest && drag.target.closest(".ex-node");
+      select(node ? node.dataset.name : null, false);
+    }
+    drag = null; canvas.classList.remove("dragging");
+    if (ptrs.size < 2) pinch = null;
+  };
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
+  panel.addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+  canvas.addEventListener("keydown", e => {
+    if (!D) return;
+    const r = rect(), cx = r.width / 2, cy = r.height / 2, step = 60;
+    const keys = { "+": () => zoomAt(1.25, cx, cy), "=": () => zoomAt(1.25, cx, cy), "-": () => zoomAt(0.8, cx, cy), "0": fit,
+      ArrowLeft: () => { view.x += step; apply(); userMoved = true; }, ArrowRight: () => { view.x -= step; apply(); userMoved = true; },
+      ArrowUp: () => { view.y += step; apply(); userMoved = true; }, ArrowDown: () => { view.y -= step; apply(); userMoved = true; },
+      Escape: () => select(null) };
+    if (keys[e.key]) { keys[e.key](); e.preventDefault(); }
+  });
+  root.querySelectorAll("[data-zoom]").forEach(b => b.addEventListener("click", () => {
+    if (!D) return;
+    const r = rect();
+    ({ in: () => zoomAt(1.3, r.width / 2, r.height / 2), out: () => zoomAt(1 / 1.3, r.width / 2, r.height / 2), fit })[b.dataset.zoom]();
+  }));
+
+  // ---------- controls ----------
+  $("ex-color").addEventListener("change", e => { state.color = e.target.value; if (D) recolor(); });
+  root.querySelectorAll('[data-view]').forEach(b => b.addEventListener("click", () => {
+    state.view = b.dataset.view;
+    root.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+    if (D) { recompute(); renderPanel(); renderLegend(); }
+  }));
+  $("ex-iter").addEventListener("input", e => { state.iter = +e.target.value; if (D) { recompute(); renderPanel(); } });
+  const search = $("ex-search");
+  const find = () => {
+    if (!D) return;
+    const q = search.value.trim().toLowerCase(); if (!q) return;
+    const hit = D.nodes.find(n => n.name.toLowerCase() === q) || D.nodes.find(n => n.name.toLowerCase().includes(q));
+    if (!hit) return;
+    if (!visible.has(hit.name)) { state.iter = maxIt; $("ex-iter").value = maxIt; recompute(); }
+    select(hit.name, true);
+  };
+  search.addEventListener("change", find);
+  search.addEventListener("keydown", e => { if (e.key === "Enter") { find(); e.preventDefault(); } });
+})();
+</script>
+<script type="application/json" id="timelines">{"extended-composite":{"type":"milestones","frames":302,"done":[1.0,3.267,3.667,5.6,9.2,9.533,11.067,11.4,15.933,16.133,18.6]},"extended-crafting":{"type":"milestones","frames":519,"done":[0.867,5.2,12.333,20.333,33.0]},"extended-mines":{"type":"milestones","frames":1048,"done":[0.467,6.6,8.533,9.8,26.667,49.267,49.333,54.867,63.533,68.333]},"classic-iron-pickaxe":{"type":"skills","frames":160,"runs":[[0.0,0],[0.333,1],[0.4,0],[0.467,1],[0.533,2],[0.6,0],[0.667,1],[0.733,3],[0.933,0],[1.133,1],[1.2,4],[1.333,5],[1.4,4],[1.467,5],[1.533,6],[1.733,7],[1.867,0],[2.733,1],[2.867,4],[3.267,5],[3.4,8],[5.6,9],[5.667,10],[6.333,11],[6.533,6],[7.733,0],[8.267,1],[8.4,6],[8.867,0],[8.933,1],[9.0,12],[9.067,13],[9.133,14]],"completed":14},"classic-diamond":{"type":"skills","frames":295,"runs":[[0.0,0],[0.067,1],[0.133,0],[0.267,1],[0.333,2],[0.4,0],[0.467,1],[0.6,3],[0.667,0],[0.733,1],[0.8,4],[0.867,5],[0.933,4],[1.0,5],[1.067,6],[1.133,7],[1.333,0],[1.467,1],[1.533,4],[1.6,5],[1.667,8],[4.467,9],[4.533,10],[5.933,11],[6.0,6],[6.867,12],[7.133,1],[7.333,12],[7.4,6],[7.6,13],[7.8,6],[8.6,12],[8.933,13],[9.0,14],[18.067,15],[18.133,16]],"completed":16},"classic-mine-iron":{"type":"routes","goal":"MineIron","frames":70,"scope":["MineIron","NavigateToIron","CraftWoodPickaxe","PlaceCraftingTable","MineWood","NavigateToTree","CraftStonePickaxe","NavigateToCraftingTable","MineStone","NavigateToStone"],"routes":[[0.0,["MineIron","CraftStonePickaxe","MineWood","NavigateToTree"]],[1.3333,["MineIron","CraftStonePickaxe","MineWood"]],[2.0,["MineIron","CraftStonePickaxe","MineStone","CraftWoodPickaxe","PlaceCraftingTable","MineWood","NavigateToTree"]],[3.3333,["MineIron","CraftStonePickaxe","MineStone","CraftWoodPickaxe","PlaceCraftingTable","MineWood"]],[4.0,["MineIron","CraftStonePickaxe","MineStone","CraftWoodPickaxe","PlaceCraftingTable"]],[4.6667,["MineIron","CraftStonePickaxe","MineWood","NavigateToTree"]],[6.0,["MineIron","CraftStonePickaxe","MineWood"]],[7.3333,["MineIron","CraftStonePickaxe","MineStone","CraftWoodPickaxe"]],[10.6667,["MineIron","CraftStonePickaxe","MineWood","NavigateToTree"]],[16.0,["MineIron","CraftStonePickaxe","MineWood"]],[16.6667,["MineIron","CraftStonePickaxe","MineStone","NavigateToStone"]],[17.3333,["MineIron","CraftStonePickaxe","MineStone"]],[18.0,["MineIron","CraftStonePickaxe","NavigateToCraftingTable"]],[20.0,["MineIron","CraftStonePickaxe","MineWood","NavigateToTree"]],[22.0,["MineIron","CraftStonePickaxe","MineWood"]],[22.6667,["MineIron","CraftStonePickaxe"]],[24.0,["MineIron","NavigateToIron"]],[42.0,["MineIron"]]],"completed_at":42.6667}}</script>
+<script>
+// Milestone lists, skill chips and milestone marks follow each clip's playback.
+// Times (seconds into the clip) were read off the caption burned into the frames.
+(() => {
+  let TL;
+  try { TL = JSON.parse(document.getElementById("timelines").textContent); } catch (e) { return; }
+  const FPS = 15;
+
+  // Skill hierarchy graph: goal -> ... -> active skill route at the current time.
+  const graph = document.querySelector(".skill-graph");
+  const gNodes = graph ? new Map([...graph.querySelectorAll(".node")].map(g => [g.dataset.skill, g])) : new Map();
+  const gEdges = graph ? [...graph.querySelectorAll(".edge")] : [];
+  const edgeLayer = graph ? graph.querySelector(".edges") : null;
+  if (graph) graph.classList.add("is-synced");
+  let painted = null;
+  const paintGraph = (tl, t) => {
+    let idx = 0;
+    for (let i = 0; i < tl.routes.length && tl.routes[i][0] <= t; i++) idx = i;
+    const done = t >= tl.completed_at;
+    const key = `${tl.goal}|${idx}|${done}`;
+    if (!graph || key === painted) return;
+    painted = key;
+    const route = tl.routes[idx][1], active = route[route.length - 1];
+    const used = new Set(tl.routes.slice(0, idx + 1).map(r => r[1][r[1].length - 1]));
+    const scope = new Set(tl.scope), onRoute = new Set(route);
+    gNodes.forEach((g, name) => {
+      g.classList.toggle("out", !scope.has(name));
+      g.classList.toggle("goal", name === tl.goal && !done);
+      g.classList.toggle("used", used.has(name));
+      g.classList.toggle("route", onRoute.has(name) && name !== active);
+      g.classList.toggle("active", name === active && !done);
+      g.classList.toggle("done", done && name === tl.goal);
+    });
+    const routeEdges = new Set(route.slice(1).map((n, i) => `${route[i]}>${n}`));
+    gEdges.forEach(e => {
+      const [a, b] = e.dataset.edge.split(">");
+      const on = routeEdges.has(e.dataset.edge);
+      e.classList.toggle("route", on);
+      e.classList.toggle("out", !(scope.has(a) && scope.has(b)));
+      e.setAttribute("marker-end", on ? "url(#arrow-route)" : "url(#arrow)");
+      if (on) edgeLayer.appendChild(e);   // draw the route on top
+    });
+  };
+
+  document.querySelectorAll("video[data-timeline]").forEach(v => {
+    const key = v.dataset.timeline, tl = TL[key];
+    if (!tl) return;
+    const list = document.querySelector(`ol[data-timeline="${key}"]`);
+    const items = list ? [...list.children] : [];
+    if (list) list.classList.add("is-synced");
+    const duration = () => (isFinite(v.duration) && v.duration > 0 ? v.duration : tl.frames / FPS);
+    const track = document.querySelector(`.track[data-timeline="${key}"]`);
+    let ticks = [], fill = null;
+    if (track && tl.type === "milestones") {
+      fill = document.createElement("div");
+      fill.className = "track-fill";
+      track.append(fill);
+      ticks = tl.done.map((t, i) => {
+        const b = document.createElement("button");
+        const name = items[i] ? items[i].textContent.trim() : `Milestone ${i + 1}`;
+        b.type = "button";
+        b.className = "tick";
+        b.title = `${i + 1}. ${name}`;
+        b.setAttribute("aria-label", `Jump to milestone ${i + 1}: ${name}`);
+        b.addEventListener("click", () => {
+          v.currentTime = Math.max(0, t - 1);   // start a second before the milestone is reached
+          v.play().catch(() => {});
+        });
+        track.append(b);
+        return b;
+      });
+      const place = () => ticks.forEach((b, i) => { b.style.left = `${(100 * tl.done[i]) / duration()}%`; });
+      place();
+      v.addEventListener("loadedmetadata", place);
+      track.hidden = false;
+    }
+    const update = () => {
+      const t = v.currentTime + 0.001;
+      if (tl.type === "milestones") {
+        const k = tl.done.filter(x => x <= t).length;
+        items.forEach((li, i) => { li.classList.toggle("done", i < k); li.classList.toggle("current", i === k); });
+        ticks.forEach((b, i) => b.classList.toggle("done", i < k));
+        if (fill) fill.style.width = `${Math.min(100, (100 * v.currentTime) / duration())}%`;
+      } else if (tl.type === "routes") {
+        paintGraph(tl, t);
+      } else {
+        const seen = new Set();
+        let cur = tl.runs[0][1];
+        for (const [start, c] of tl.runs) { if (start > t) break; cur = c; seen.add(c); }
+        const finished = cur === tl.completed;
+        items.forEach((li, i) => {
+          li.classList.toggle("seen", seen.has(i));
+          li.classList.toggle("active", !finished && i === cur);
+          li.classList.toggle("done", finished && i === items.length - 1);
+        });
+      }
+    };
+    let raf = 0;
+    const loop = () => { update(); raf = v.paused ? 0 : requestAnimationFrame(loop); };
+    v.addEventListener("play", () => { if (!raf) raf = requestAnimationFrame(loop); });
+    ["timeupdate", "seeked", "loadedmetadata", "pause"].forEach(ev => v.addEventListener(ev, update));
+    update();
+  });
+
+})();
+</script>
+<script>
+(() => {
+  const videos = [...document.querySelectorAll("video")];
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const userPaused = new WeakSet();
+  videos.forEach(v => {
+    v.addEventListener("pause", () => { if (!v.dataset.autoPausing) userPaused.add(v); delete v.dataset.autoPausing; });
+    v.addEventListener("play", () => userPaused.delete(v));
+  });
+  const pause = v => { if (!v.paused) { v.dataset.autoPausing = "1"; v.pause(); } };
+  if (reduce.matches) { videos.forEach(v => { v.removeAttribute("autoplay"); pause(v); }); return; }
+  if (!("IntersectionObserver" in window)) return;
+  // Play clips only while they are on screen.
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      const v = e.target;
+      if (e.isIntersecting) { if (!userPaused.has(v)) v.play().catch(() => {}); }
+      else pause(v);
+    });
+  }, { threshold: 0.25 });
+  videos.forEach(v => io.observe(v));
+})();
+</script>
+</body>
+</html>
